@@ -1,0 +1,4 @@
+html, body { margin: 0; padding: 0; background: #05050e; overflow: hidden;
+  height: 100%; touch-action: none; user-select: none; -webkit-user-select: none;
+  font-family: monospace; }
+#game { display: block; margin: 0 auto; image-rendering: pixelated; }
