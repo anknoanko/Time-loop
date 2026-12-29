@@ -51,7 +51,7 @@
 
   lvl('Travessia', 'Plataformas móveis obedecem ao relógio. Caminha para cima dela e atravessa.',
     { spawn: [1, 15], exit: [26, 16], solids: F([[10, 19]]),
-      movers: [{ c: 7, r: 16, w: 3, h: 1, c2: 20, speed: 2.0 }], orbs: [[14, 13]],
+      movers: [{ c: 7, r: 16, w: 3, h: 1, c2: 20, r2: 16, speed: 2.0 }], orbs: [[14, 13]],
       policy: [[{ go: 200 }, { rideM: 0, exit: 660 }, { go: 940 }]] }),
 
   lvl('Ascensor', 'O elevador sobe e desce em cada ciclo. Vai até ao topo, de plataforma em plataforma.',
@@ -84,7 +84,7 @@
 
   lvl('Circuito', 'O teu eco repete a viagem na plataforma ao milissegundo. Confiar é a chave.',
     { spawn: [1, 15], exit: [27, 16], solids: F([[10, 19]]),
-      movers: [{ c: 7, r: 16, w: 3, h: 1, c2: 20, speed: 2.0 }],
+      movers: [{ c: 7, r: 16, w: 3, h: 1, c2: 20, r2: 16, speed: 2.0 }],
       doors: [{ c: 24, r: 14, h: 2 }], plates: [{ c: 22, r: 16 }], orbs: [[14, 13]],
       policy: [[{ go: 200 }, { rideM: 0, exit: 660 }, { go: 720 }],
                [{ go: 200 }, { rideM: 0, exit: 660 }, { go: 940 }]] }),
@@ -104,7 +104,7 @@
 
   lvl('Sob Fogo', 'Atravessa o fosso de lasers na plataforma; o eco anterior apaga a parede final.',
     { spawn: [1, 15], exit: [27, 16], solids: F([[10, 19]]),
-      movers: [{ c: 7, r: 16, w: 3, h: 1, c2: 20, speed: 2.0 }],
+      movers: [{ c: 7, r: 16, w: 3, h: 1, c2: 20, r2: 16, speed: 2.0 }],
       lasers: [{ c: 10, r: 16, w: 10, h: 1 }, { c: 22, r: 14, w: 1, h: 3 }],
       plates: [{ c: 22, r: 16 }], orbs: [[14, 13]],
       policy: [[{ go: 200 }, { rideM: 0, exit: 660 }, { go: 940 }],
@@ -135,7 +135,7 @@
       doors: [{ c: 8, r: 14, h: 2 }],
       lasers: [{ c: 16, r: 14, w: 1, h: 3 }, { c: 21, r: 16, w: 4, h: 1 }],
       plates: [{ c: 4, r: 16 }, { c: 16, r: 16 }],
-      movers: [{ c: 18, r: 16, w: 3, h: 1, c2: 24, speed: 2.2 }],
+      movers: [{ c: 18, r: 16, w: 3, h: 1, c2: 24, r2: 16, speed: 2.2 }],
       key: [12, 15], orbs: [[10, 15], [19, 13]],
       policy: [[{ go: 150 }],
                [{ go: 940 }],
