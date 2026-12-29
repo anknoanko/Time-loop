@@ -1,5 +1,5 @@
 /* TIME LOOP - main.js
-   COSMIC EXPLORER - VISUAL UPGRADE
+   COSMIC EXPLORER - NEBULA CINEMATIC EDITION
    Nebulosas em profundidade, astronauta animado, plataformas detalhadas,
    hologramas, energia e efeitos cinematográficos.
    Mantém a API de TLCore, níveis, gravações, menus e controlos.
@@ -20,20 +20,33 @@ var ctx=canvas.getContext('2d');
 var touchDevice=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0);
 var touchBar=null;
 var DPR=Math.min(window.devicePixelRatio||1,2), SCALEX=1, SCALEY=1;
+var touchButtons=[];
+function isFullScreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('tl-pseudo-fullscreen'));}
 canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 function resize(){
-  /* Preenche toda a largura disponível e mantém a altura completa do cenário.
-     A escala horizontal adapta-se ligeiramente ao ecrã, sem cortar plataformas,
-     menus ou elementos nas extremidades. */
-  var barH=(touchDevice?88:0), availableH=Math.max(180,window.innerHeight-barH);
-  var screenW=Math.max(1,window.innerWidth), screenH=availableH;
-  canvas.style.position='absolute';canvas.style.left='0';canvas.style.transform='none';
-  canvas.style.top='0';
-  canvas.style.width=screenW+'px';canvas.style.height=screenH+'px';
-  canvas.width=Math.round(screenW*DPR);canvas.height=Math.round(screenH*DPR);
-  SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
+  var full=isFullScreen(), barH=(touchDevice?(full?72:96):0);
+  var screenW=Math.max(1,window.innerWidth), screenH=Math.max(180,window.innerHeight-barH);
+  canvas.style.position='absolute';canvas.style.transform='none';canvas.style.top='0';
+  if(full){
+    canvas.style.left='0';canvas.style.width=screenW+'px';canvas.style.height=screenH+'px';
+    canvas.width=Math.round(screenW*DPR);canvas.height=Math.round(screenH*DPR);
+    SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
+  }else{
+    var scale=Math.min(screenW/VW,screenH/VH), cssW=VW*scale, cssH=VH*scale;
+    canvas.style.left=((screenW-cssW)/2)+'px';canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
+    canvas.width=Math.round(cssW*DPR);canvas.height=Math.round(cssH*DPR);
+    SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
+  }
+  if(touchBar){
+    touchBar.style.height=(full?'72px':'96px');
+    touchBar.style.padding=full?'4px 10px calc(4px + env(safe-area-inset-bottom))':'8px 16px calc(8px + env(safe-area-inset-bottom))';
+    touchBar.style.gap=full?'7px':'12px';
+    touchButtons.forEach(function(b){var wide=b.dataset.wide==='1';b.style.height=full?'50px':'68px';b.style.minWidth=wide?(full?'58px':'76px'):'0';b.style.maxWidth=wide?'none':(full?'92px':'112px');b.style.borderRadius=full?'13px':'18px';b.style.fontSize=full?'21px':'27px';});
+  }
 }
-window.addEventListener('resize',resize);resize();
+window.addEventListener('resize',resize);
+document.addEventListener('fullscreenchange',resize);document.addEventListener('webkitfullscreenchange',resize);
+resize();
 function point(e){var r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*VW,y:(e.clientY-r.top)/r.height*VH};}
 
 var save={unlocked:1,opts:{sound:true,music:true}};
@@ -82,10 +95,10 @@ function makeTouchBar(){
   touchBar.id='time-loop-touchbar';
 
   touchBar.style.cssText=
-    'position:fixed;left:0;right:0;bottom:0;height:88px;' +
-    'padding:5px 12px calc(5px + env(safe-area-inset-bottom));' +
+    'position:fixed;left:0;right:0;bottom:0;height:96px;' +
+    'padding:8px 16px calc(8px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:space-between;gap:8px;' +
+    'justify-content:space-between;gap:12px;'
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
     'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
@@ -105,15 +118,17 @@ function makeTouchBar(){
     var b=document.createElement('button');
     b.type='button';
     b.textContent=label;
+    b.dataset.wide=wide?'1':'0';
+    touchButtons.push(b);
     b.setAttribute('aria-label',control);
 
     b.style.cssText=
-      'height:56px;' +
-      (wide?'min-width:66px;':'flex:1;max-width:100px;') +
+      'height:68px;' +
+      (wide?'min-width:76px;':'flex:1;max-width:112px;') +
       'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';' +
-      'border-radius:15px;' +
+      'border-radius:18px;' +
       'background:linear-gradient(145deg,#344565,#171f38);' +
-      'color:#fff2df;font:bold 23px monospace;' +
+      'color:#fff2df;font:bold 27px monospace;' +
       'box-shadow:0 3px 0 #090f20,inset 0 1px 5px rgba(255,255,255,.16);' +
       'touch-action:none;user-select:none;-webkit-user-select:none;' +
       '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;' +
@@ -166,6 +181,7 @@ function makeTouchBar(){
   add('↑','jump',false);
 
   document.body.appendChild(touchBar);
+  resize();
 }
 
 makeTouchBar();
@@ -331,6 +347,38 @@ function drawDistantCity(){
   }
 }
 function drawCeiling(){ }
+/* CAMADA VISUAL EXTRA: estruturas orbitais, feixes de luz e sinalética holográfica. */
+function drawTechOverlay(){
+  ctx.save();
+  var pulse=.5+.5*Math.sin(time*1.8);
+  /* Arcos de energia no horizonte */
+  for(var i=0;i<4;i++){
+    var yy=VH*.61+i*13;
+    ctx.globalAlpha=.045+i*.018;
+    ctx.strokeStyle=i%2?'#b16cff':'#4deaff';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.ellipse(VW*.5,yy,VW*(.28+i*.065),18+i*5,-.025,Math.PI,Math.PI*2);ctx.stroke();
+  }
+  /* Torres tecnológicas nas extremidades */
+  for(var side=0;side<2;side++){
+    var x=side?VW-34:34;
+    ctx.globalAlpha=.48;round(x-12,112,24,250,5,'rgba(8,24,48,.72)');
+    outline(x-12,112,24,250,5,'rgba(83,211,255,.45)',1);
+    for(var j=0;j<8;j++){
+      var yy=128+j*27;
+      rect(x-7,yy,14,2,j%2?'#a56aff':'#50eaff');
+      ctx.globalAlpha=.22+.22*pulse;glow(x-3,yy+7,6,2,j%2?'#b56cff':'#5cecff',7);
+      ctx.globalAlpha=.48;
+    }
+  }
+  /* Linhas de varrimento muito subtis */
+  ctx.globalAlpha=.045;for(var sy=0;sy<VH;sy+=5)rect(0,sy,VW,1,'#a9dfff');
+  /* Pequenos marcadores holográficos */
+  for(var k=0;k<6;k++){
+    var hx=VW*(.12+k*.15),hy=88+Math.sin(time*.7+k*1.9)*13;
+    ctx.globalAlpha=.25+.2*pulse;line(hx-9,hy,hx+9,hy,'#69eaff',1);line(hx,hy-5,hx,hy+5,'#69eaff',1);circle(hx,hy,2,'#d7fbff');
+  }
+  ctx.restore();
+}
 function drawFloorGrid(){
   var fog=ctx.createLinearGradient(0,VH*.68,0,VH);fog.addColorStop(0,'rgba(9,24,58,0)');fog.addColorStop(1,'rgba(24,61,112,.23)');rect(0,VH*.68,VW,VH*.32,fog);
   ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#4bd9f4';ctx.lineWidth=1;
@@ -344,7 +392,7 @@ function drawBackdrop(){
   var n=ctx.createRadialGradient(VW*.55,VH*.42,4,VW*.55,VH*.42,470);
   n.addColorStop(0,'rgba(60,90,190,.25)');n.addColorStop(.42,'rgba(117,45,165,.16)');n.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=n;ctx.fillRect(0,0,VW,VH);
   var n2=ctx.createRadialGradient(VW*.12,VH*.78,3,VW*.12,VH*.78,260);n2.addColorStop(0,'rgba(34,176,190,.14)');n2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=n2;ctx.fillRect(0,0,VW,VH);
-  drawNebulaLayers();drawStars();drawDistantCity();drawFloorGrid();
+  drawNebulaLayers();drawStars();drawDistantCity();drawTechOverlay();drawFloorGrid();
   ctx.save();ctx.globalAlpha=.22;for(var i=0;i<9;i++){var x=(i*127+time*8)%VW,y=(i*71+Math.sin(time*.4+i)*25)%VH;circle(x,y,1.1,'#b9edff');}ctx.restore();
   drawParticles();
   var vign=ctx.createRadialGradient(VW/2,VH/2,170,VW/2,VH/2,690);vign.addColorStop(0,'rgba(0,0,0,0)');vign.addColorStop(1,'rgba(0,0,10,.5)');ctx.fillStyle=vign;ctx.fillRect(0,0,VW,VH);
@@ -381,6 +429,11 @@ function drawPlatform(o){
   ctx.globalAlpha=pulse;ctx.shadowColor='#45e8ff';ctx.shadowBlur=12;
   for(xx=o.x+12;xx<o.x+o.w-8;xx+=32)rect(xx,o.y+o.h,10,2,'#42ddec');
   ctx.globalAlpha=1;line(o.x+5,o.y+o.h+3,o.x+o.w-5,o.y+o.h+3,'rgba(150,232,255,.45)',1);
+  /* Rebites e pequenos indicadores laterais para dar volume à estrutura. */
+  for(var bolt=o.x+8;bolt<o.x+o.w-5;bolt+=Math.max(28,o.w/5)){
+    circle(bolt,o.y+o.h*.52,1.8,'#b9d9ee');circle(bolt,o.y+o.h*.52,0.7,'#14283e');
+  }
+  ctx.globalAlpha=.28+.18*Math.sin(time*2.5+o.x*.03);glow(o.x+o.w*.5,o.y+o.h+1,Math.min(o.w*.35,42),1,'#7cecff',9);
   ctx.restore();
 }
 function drawDoor(d){
@@ -570,7 +623,7 @@ function drawLevel(){
   (L.doors||[]).forEach(drawDoor);(L.plates||[]).forEach(drawPlate);(L.switches||[]).forEach(drawSwitch);(L.lasers||[]).forEach(drawLaser);
   if(L.key&&!L.key.got)drawKey(L.key);(L.orbs||[]).forEach(function(o){if(!o.got)drawOrb(o);});
   if(L.exit)drawExit(L.exit,L.hasKey&&!game.keyGot);
-  (game.ghosts||[]).forEach(drawGhost);if(game.player)drawFigure(game.player,1,true);
+  (game.ghosts||[]).forEach(drawGhost);if(game.player){var pl=game.player;ctx.save();ctx.globalAlpha=.16+.07*Math.sin(time*5);ctx.shadowColor='#65eaff';ctx.shadowBlur=22;ellipse(pl.x+pl.w/2,pl.y+pl.h*.58,pl.w*.85,pl.h*.68,'#45cfff');ctx.restore();drawFigure(pl,1,true);}
   drawEchoFeedback();
   if(game.player&&Math.abs(game.player.vx)>2){var p=game.player;ctx.save();ctx.globalAlpha=.4;for(var t=0;t<3;t++)glow(p.x-(p.vx>0?8+t*7:-p.w+8+t*7),p.y+10+t*6,7,2,t%2?'#d79b82':'#9ce5d0',7);ctx.restore();}
   if(ring){ctx.save();ctx.globalAlpha=Math.max(0,1-ring.t/.9);ctx.strokeStyle='#62f3ff';ctx.lineWidth=4;ctx.shadowColor='#62f3ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*430,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*310,0,Math.PI*2);ctx.stroke();ctx.restore();}
