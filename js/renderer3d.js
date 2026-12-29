@@ -48,10 +48,17 @@ function init(){
   scene.background = new T.Color(0x030615);
   scene.fog = new T.FogExp2(0x071329,0.00055);
 
-  var camera = new T.OrthographicCamera(0,960,544,0,1,3000);
-  camera.position.set(480, 544/2+118, 1100);
-  camera.lookAt(480,272,0);
 
+  var camera = new T.OrthographicCamera(
+    -480, 480,
+    272, -272,
+    1, 3000
+  );
+
+  camera.position.set(480, 272, 1100);
+  camera.lookAt(480, 272, 0);
+  camera.updateProjectionMatrix();
+   
   scene.add(new T.HemisphereLight(0x9bcfff,0x101329,2.1));
 
   var keyLight = new T.DirectionalLight(0xc9eaff,2.5);
