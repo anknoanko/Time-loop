@@ -16,10 +16,16 @@ var TILE=Core.TILE, VW=Core.LW, VH=Core.LH;
 var canvas=document.getElementById('game');
 if(!canvas){document.body.innerHTML='<div style="color:white;padding:25px">TIME LOOP: falta o canvas #game.</div>';return;}
 var ctx=canvas.getContext('2d');
+var touchDevice=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0);
+var touchBar=null;
 var DPR=Math.min(window.devicePixelRatio||1,2), SCALE=1;
-canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';
+canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 function resize(){
-  var s=Math.min(window.innerWidth/VW,window.innerHeight/VH);
+  /* Reserva uma faixa inferior para os controlos táteis, sem tapar o cenário. */
+  var barH=(touchDevice?104:0), availableH=Math.max(180,window.innerHeight-barH);
+  var s=Math.min(window.innerWidth/VW,availableH/VH);
+  canvas.style.position='absolute';canvas.style.left='50%';canvas.style.transform='translateX(-50%)';
+  canvas.style.top=Math.max(0,(availableH-VH*s)/2)+'px';
   canvas.style.width=(VW*s)+'px';canvas.style.height=(VH*s)+'px';
   canvas.width=Math.round(VW*s*DPR);canvas.height=Math.round(VH*s*DPR);SCALE=s*DPR;
 }
@@ -58,6 +64,24 @@ var particles=[],ambient=[],stars=[],debris=[],menuItems=[],errorMessage='';
 var held={left:false,right:false,jump:false},jumpEdge=false,ptrBtn={};
 var stats={loops:0};
 var BTN={left:{x:20,y:VH-120,w:90,h:90},right:{x:125,y:VH-120,w:90,h:90},jump:{x:VW-130,y:VH-135,w:105,h:105},rst:{x:VW-245,y:VH-95,w:70,h:70},pause:{x:VW-70,y:10,w:56,h:40}};
+
+/* Controlos táteis fora do canvas: a área de jogo fica sempre desimpedida. */
+function makeTouchBar(){
+  if(!touchDevice)return;
+  touchBar=document.createElement('div');touchBar.id='time-loop-touchbar';
+  touchBar.style.cssText='position:fixed;left:0;right:0;bottom:0;height:96px;padding:7px 16px calc(7px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));border-top:2px solid #42cfea;z-index:9999;touch-action:none;user-select:none;-webkit-user-select:none;';
+  function add(label,control,wide){
+    var b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',control);
+    b.style.cssText='height:68px;'+(wide?'min-width:76px;':'flex:1;max-width:112px;')+'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';border-radius:18px;background:linear-gradient(145deg,#344565,#171f38);color:#fff2df;font: bold 27px monospace;box-shadow:0 3px 0 #090f20, inset 0 1px 5px rgba(255,255,255,.16);touch-action:none;';
+    b.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch(err){}if(control==='rst'){restart();return;}if(control==='jump'&&!held.jump)jumpEdge=true;held[control]=true;});
+    function up(e){e.preventDefault();e.stopPropagation();if(control!=='rst')held[control]=false;}
+    b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+    touchBar.appendChild(b);
+  }
+  add('◀','left',false);add('▶','right',false);add('↻','rst',true);add('↑','jump',false);
+  document.body.appendChild(touchBar);
+}
+makeTouchBar();
 function hit(b,p){return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;}
 function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;}
 window.addEventListener('blur',releaseAll);
@@ -98,7 +122,7 @@ canvas.addEventListener('pointerdown',function(e){
   e.preventDefault();if(window.AudioSys){try{AudioSys.unlock();if(save.opts.music)AudioSys.startMusic();}catch(err){}}
   try{canvas.setPointerCapture(e.pointerId);}catch(err){}
   var p=point(e);
-  if(state==='play'){for(var b in BTN)if(hit(BTN[b],p)){if(b==='pause'){pause();return;}if(b==='rst'){restart();return;}ptrBtn[e.pointerId]=b;if(b==='jump'&&!held.jump)jumpEdge=true;held[b]=true;return;}}
+  if(state==='play'&&hit(BTN.pause,p)){pause();return;}
   else handleMenu(p);
 },{passive:false});
 function endPointer(e){var b=ptrBtn[e.pointerId];if(!b)return;delete ptrBtn[e.pointerId];var still=false;for(var k in ptrBtn)if(ptrBtn[k]===b)still=true;if(!still)held[b]=false;}
@@ -337,7 +361,7 @@ function drawLevel(){
   if(game.player&&Math.abs(game.player.vx)>2){var p=game.player;ctx.save();ctx.globalAlpha=.4;for(var t=0;t<3;t++)glow(p.x-(p.vx>0?8+t*7:-p.w+8+t*7),p.y+10+t*6,7,2,t%2?'#d79b82':'#9ce5d0',7);ctx.restore();}
   if(ring){ctx.save();ctx.globalAlpha=Math.max(0,1-ring.t/.9);ctx.strokeStyle='#62f3ff';ctx.lineWidth=4;ctx.shadowColor='#62f3ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*430,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*310,0,Math.PI*2);ctx.stroke();ctx.restore();}
   drawParticles();if(flash>0){ctx.globalAlpha=flash*.3;rect(0,0,VW,VH,flashCol);ctx.globalAlpha=1;}
-  drawHUD();drawTouch();
+  drawHUD();
 }
 function drawHUD(){
   var L=game.level,g=GUIDES[levelIdx]||['OBJETIVO',L.hint||'Explora o espaço.'];
