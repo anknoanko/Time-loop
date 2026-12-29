@@ -23,7 +23,7 @@ var DPR=Math.min(window.devicePixelRatio||1,2), SCALE=1;
 canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 function resize(){
   /* Reserva uma faixa inferior para os controlos táteis, sem tapar o cenário. */
-  var barH=(touchDevice?60:0), availableH=Math.max(180,window.innerHeight-barH);
+  var barH=(touchDevice?104:0), availableH=Math.max(180,window.innerHeight-barH);
   var s=Math.min(window.innerWidth/VW,availableH/VH);
   canvas.style.position='absolute';canvas.style.left='50%';canvas.style.transform='translateX(-50%)';
   canvas.style.top=Math.max(0,(availableH-VH*s)/2)+'px';
@@ -63,6 +63,9 @@ var state='menu',levelIdx=0,game=null,acc=0,last=0,time=0;
 var flash=0,flashCol='#fff',ring=null,shake=0;
 var particles=[],ambient=[],stars=[],debris=[],menuItems=[],errorMessage='';
 var held={left:false,right:false,jump:false},jumpEdge=false,ptrBtn={};
+/* Mantém o salto tátil ativo alguns ticks após levantar o dedo,
+   para evitar saltos curtos causados por toques rápidos no telemóvel. */
+var touchJumpGrace=0;
 var stats={loops:0};
 /* Ajuda progressiva: ensina os ecos sem interromper a partida. */
 var tutorialTip='',tutorialTipTime=0,tutorialTipKind='info';
@@ -76,12 +79,12 @@ function makeTouchBar(){
   touchBar.id='time-loop-touchbar';
 
   touchBar.style.cssText=
-    'position:fixed;left:0;right:0;bottom:0;height:60px;' +
-    'padding:4px 10px calc(4px + env(safe-area-inset-bottom));' +
+    'position:fixed;left:0;right:0;bottom:0;height:96px;' +
+    'padding:7px 16px calc(7px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:space-between;gap:7px;' +
+    'justify-content:space-between;gap:12px;' +
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
-    'border-top:1px solid #42cfea;z-index:9999;' +
+    'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
     '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;';
 
@@ -102,13 +105,13 @@ function makeTouchBar(){
     b.setAttribute('aria-label',control);
 
     b.style.cssText=
-      'height:44px;width:44px;min-width:44px;' +
-      'flex:0 0 44px;' +
-      'border:1.5px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';' +
-      'border-radius:12px;' +
+      'height:68px;' +
+      (wide?'min-width:76px;':'flex:1;max-width:112px;') +
+      'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';' +
+      'border-radius:18px;' +
       'background:linear-gradient(145deg,#344565,#171f38);' +
-      'color:#fff2df;font:bold 20px monospace;' +
-      'box-shadow:0 2px 0 #090f20,inset 0 1px 5px rgba(255,255,255,.16);' +
+      'color:#fff2df;font:bold 27px monospace;' +
+      'box-shadow:0 3px 0 #090f20,inset 0 1px 5px rgba(255,255,255,.16);' +
       'touch-action:none;user-select:none;-webkit-user-select:none;' +
       '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;' +
       'outline:none;';
@@ -134,14 +137,17 @@ function makeTouchBar(){
         return;
       }
 
-      if(control==='jump'&&!held.jump)jumpEdge=true;
+      if(control==='jump'&&!held.jump){jumpEdge=true;touchJumpGrace=0;}
       held[control]=true;
     });
 
     function up(e){
       e.preventDefault();
       e.stopPropagation();
-      if(control!=='rst')held[control]=false;
+      if(control!=='rst'){
+        held[control]=false;
+        if(control==='jump')touchJumpGrace=12;
+      }
     }
 
     b.addEventListener('pointerup',up);
@@ -178,7 +184,7 @@ document.addEventListener('selectstart',function(e){
 },true);
 
 function hit(b,p){return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;}
-function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;}
+function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;touchJumpGrace=0;}
 window.addEventListener('blur',releaseAll);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
 function sfx(n){if(window.AudioSys&&save.opts.sound){try{AudioSys.sfx(n);}catch(e){}}}
@@ -643,7 +649,8 @@ function frame(now){
   if(state==='play'&&game){
     acc+=dt;
     while(acc>=Core.TICK){
-      acc-=Core.TICK;var input={left:held.left,right:held.right,jumpHeld:held.jump,jumpPressed:jumpEdge};jumpEdge=false;
+      acc-=Core.TICK;var input={left:held.left,right:held.right,jumpHeld:held.jump||touchJumpGrace>0,jumpPressed:jumpEdge};jumpEdge=false;
+      if(!held.jump&&touchJumpGrace>0)touchJumpGrace--;
       var ev=Core.stepGame(game,input)||{};
       if(ev.keyGot){sfx('key');burst(game.player.x+10,game.player.y+10,'#ffe27a',25,3);}
       if(ev.died){sfx('death');flash=1;flashCol='#ff335f';shake=8;burst(game.player.x+10,game.player.y+14,'#ff456b',30,4);}
