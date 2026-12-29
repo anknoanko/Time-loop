@@ -29,7 +29,8 @@ function init(){
   renderer.toneMappingExposure = 1.15;
   var scene = new T.Scene(); scene.background = new T.Color(0x030615); scene.fog = new T.FogExp2(0x071329,0.00055);
   var camera = new T.OrthographicCamera(0,960,544,0,1,3000);
-  camera.position.set(480, 544/2+118, 1100); camera.lookAt(480,272,0);
+  // Câmara frontal alinhada com o sistema de coordenadas 960x544 do jogo.
+  camera.position.set(480,272,1100); camera.lookAt(480,272,0);
   scene.add(new T.HemisphereLight(0x9bcfff,0x101329,2.1));
   var keyLight = new T.DirectionalLight(0xc9eaff,2.5); keyLight.position.set(-260,520,600); scene.add(keyLight);
   var cyanLight = new T.PointLight(0x22dfff,150,850); cyanLight.position.set(450,330,260); scene.add(cyanLight);
@@ -38,6 +39,7 @@ function init(){
   var staticGroup = new T.Group(); world.add(staticGroup);
   var dynamicGroup = new T.Group(); world.add(dynamicGroup);
   var currentLevel = null, currentGrid = null, lastWidth=960,lastHeight=544;
+  var lastDynamicBuild=-1, dynamicDirty=true;
   var cache = {};
   function material(color,metal,rough,emissive,opacity){
     var k=[color,metal||0,rough==null?.45:rough,emissive||0,opacity==null?1:opacity].join(':');
@@ -48,6 +50,10 @@ function init(){
     var geo=new T.BoxGeometry(Math.max(1,w),Math.max(1,h),Math.max(1,d));
     var mesh=new T.Mesh(geo,material(col,metal,.38,emissive,opacity));
     mesh.position.set(x+w/2,544-y-h/2,z); group.add(mesh); return mesh;
+  }
+  // Versão para coordenadas de centro; box() mantém coordenadas de canto superior esquerdo.
+  function boxC(group,cx,cy,w,h,d,z,col,metal,emissive,opacity,bevel){
+    return box(group,cx-w/2,cy-h/2,w,h,d,z,col,metal,emissive,opacity,bevel);
   }
   function sphere(group,x,y,z,r,col,emissive,opacity,scale){
     var m=new T.Mesh(new T.SphereGeometry(r,18,14),material(col,.35,.25,emissive,opacity));
@@ -69,7 +75,7 @@ function init(){
   }
   makeStarfield();
   function buildStatic(L){
-    clearGroup(staticGroup); currentLevel=L;
+    clearGroup(staticGroup); currentLevel=L; dynamicDirty=true;
     // Plataforma de fundo e grelha tecnológica.
     box(staticGroup,0,0,960,544,18,-180,0x071329,.2,0x071b39,1);
     for(var gx=0;gx<=960;gx+=64)box(staticGroup,gx,0,1,544,1,-160,0x12304c,0,0x12304c,.36);
@@ -77,21 +83,21 @@ function init(){
     // Paredes/terreno com volume real.
     for(var r=0;r<17;r++)for(var c=0;c<30;c++)if(L.grid[r]&&L.grid[r][c]===1){
       var x=c*32,y=r*32;
-      box(staticGroup,x+16,y+16,31,31,34,8,0x233d61,.72,0x0b3153,1);
-      box(staticGroup,x+16,y+1,29,3,35,27,0x9bdcff,.45,0x2d8ab8,1);
-      box(staticGroup,x+16,y+16,25,2,2,29,0x4c779d,.35,0x153b60,1);
+      boxC(staticGroup,x+16,y+16,31,31,34,8,0x233d61,.72,0x0b3153,1);
+      boxC(staticGroup,x+16,y+1,29,3,35,27,0x9bdcff,.45,0x2d8ab8,1);
+      boxC(staticGroup,x+16,y+16,25,2,2,29,0x4c779d,.35,0x153b60,1);
       for(var b=0;b<2;b++)sphere(staticGroup,x+7+b*18,y+8,29,1.8,0xc8f4ff,0x50cfff,1);
     }
     (L.oneways||[]).forEach(function(p){
-      box(staticGroup,p.x+p.w/2,p.y+p.h/2,p.w,p.h+5,28,12,0x315579,.65,0x153d61,1);
-      box(staticGroup,p.x+p.w/2,p.y+2,p.w-4,3,30,29,0xa9eaff,.4,0x39cfff,1);
+      boxC(staticGroup,p.x+p.w/2,p.y+p.h/2,p.w,p.h+5,28,12,0x315579,.65,0x153d61,1);
+      boxC(staticGroup,p.x+p.w/2,p.y+2,p.w-4,3,30,29,0xa9eaff,.4,0x39cfff,1);
     });
     // Colunas e arcos de estação no fundo.
     for(var i=0;i<8;i++){
       var xx=35+i*128;
-      box(staticGroup,xx,265,5,320,18,-80,0x1a3155,.7,0x102e55,.7);
+      boxC(staticGroup,xx,265,5,320,18,-80,0x1a3155,.7,0x102e55,.7);
       glowBar(staticGroup,xx+3,100,2,230,-65,i%2?0x9b59ff:0x31dfff,.7);
-      box(staticGroup,xx+24,265,48,3,10,-70,0x345d82,.55,0x102e55,.55);
+      boxC(staticGroup,xx+24,265,48,3,10,-70,0x345d82,.55,0x102e55,.55);
     }
   }
   function astronaut(group,e,isGhost,t){
@@ -120,15 +126,15 @@ function init(){
   function rebuildDynamic(g,t){
     clearGroup(dynamicGroup);var L=g.level;
     // Portas, placas, interruptores e lasers.
-    (L.doors||[]).forEach(function(d){var open=(g.groups[d.g]||0)>0;box(dynamicGroup,d.x+d.w/2,d.y+d.h/2,d.w,d.h,26,65,open?0x42dcb7:0x344c70,.7,open?0x36ffc7:0x8a4c69,open?.28:1);for(var y=d.y+12;y<d.y+d.h;y+=32)glowBar(dynamicGroup,d.x+4,y,d.w-8,2,81,open?0x8ffff0:0xc38a8a,.8);});
-    (L.plates||[]).forEach(function(p){var on=!!p.pressed;box(dynamicGroup,p.x+p.w/2,p.y+3,p.w+8,8,20,70,0x172e4b,.6,0x183b5b,1);box(dynamicGroup,p.x+p.w/2,p.y+1,p.w,3,21,84,on?0x65ffd1:0x6da9c9,.45,on?0x35ffc4:0x2f91c7,1);});
-    (L.switches||[]).forEach(function(s){var on=(g.groups[s.g]||0)>0;box(dynamicGroup,s.x+s.w/2,s.y+s.h/2,s.w,s.h,16,80,0x263e60,.6,0x163b61,1);sphere(dynamicGroup,s.x+s.w/2,s.y+s.h/2,94,6,on?0x8ffff0:0xff9d79,on?0x37ffd1:0xff5d47,1);});
-    (L.lasers||[]).forEach(function(l){var off=(g.groups[l.g]||0)>0,fire=!off&&l.firing>0;box(dynamicGroup,l.x+l.w/2,l.y+l.h-5,l.w+10,9,24,90,0x344a65,.7,off?0x35e9c2:0xff8a66,1);if(fire)box(dynamicGroup,l.x+l.w/2,l.y+l.h/2,l.w+5,l.y+l.h,8,102,0xff315f,.15,0xff164c,.75);else if(!off)glowBar(dynamicGroup,l.x-9,l.y+l.h-8,l.w+18,2,101,0xffad73,.7);});
+    (L.doors||[]).forEach(function(d){var open=(g.groups[d.g]||0)>0;boxC(dynamicGroup,d.x+d.w/2,d.y+d.h/2,d.w,d.h,26,65,open?0x42dcb7:0x344c70,.7,open?0x36ffc7:0x8a4c69,open?.28:1);for(var y=d.y+12;y<d.y+d.h;y+=32)glowBar(dynamicGroup,d.x+4,y,d.w-8,2,81,open?0x8ffff0:0xc38a8a,.8);});
+    (L.plates||[]).forEach(function(p){var on=!!p.pressed;boxC(dynamicGroup,p.x+p.w/2,p.y+3,p.w+8,8,20,70,0x172e4b,.6,0x183b5b,1);boxC(dynamicGroup,p.x+p.w/2,p.y+1,p.w,3,21,84,on?0x65ffd1:0x6da9c9,.45,on?0x35ffc4:0x2f91c7,1);});
+    (L.switches||[]).forEach(function(s){var on=(g.groups[s.g]||0)>0;boxC(dynamicGroup,s.x+s.w/2,s.y+s.h/2,s.w,s.h,16,80,0x263e60,.6,0x163b61,1);sphere(dynamicGroup,s.x+s.w/2,s.y+s.h/2,94,6,on?0x8ffff0:0xff9d79,on?0x37ffd1:0xff5d47,1);});
+    (L.lasers||[]).forEach(function(l){var off=(g.groups[l.g]||0)>0,fire=!off&&l.firing>0;boxC(dynamicGroup,l.x+l.w/2,l.y+l.h-5,l.w+10,9,24,90,0x344a65,.7,off?0x35e9c2:0xff8a66,1);if(fire)boxC(dynamicGroup,l.x+l.w/2,l.y+l.h/2,l.w+5,l.y+l.h,8,102,0xff315f,.15,0xff164c,.75);else if(!off)glowBar(dynamicGroup,l.x-9,l.y+l.h-8,l.w+18,2,101,0xffad73,.7);});
     // Plataformas móveis.
-    (L.movers||[]).forEach(function(m){box(dynamicGroup,m.x+m.w/2,m.y+m.h/2,m.w,m.h+5,34,62,0x6b7896,.8,0x253c65,1);box(dynamicGroup,m.x+m.w/2,m.y+2,m.w-4,4,36,82,0xa9f3ff,.5,0x38dfff,1);});
+    (L.movers||[]).forEach(function(m){boxC(dynamicGroup,m.x+m.w/2,m.y+m.h/2,m.w,m.h+5,34,62,0x6b7896,.8,0x253c65,1);boxC(dynamicGroup,m.x+m.w/2,m.y+2,m.w-4,4,36,82,0xa9f3ff,.5,0x38dfff,1);});
     (L.orbs||[]).forEach(function(o){if(!o.got){var orb=sphere(dynamicGroup,o.x+o.w/2,o.y+o.h/2+Math.sin(t*3+o.x)*4,100,8,0x9e8aff,0x8a48ff,1);orb.rotation.x=t*2;}});
     if(L.key&&!L.key.got){var k=sphere(dynamicGroup,L.key.x+8,L.key.y+8+Math.sin(t*4)*4,110,7,0xffd77b,0xff9d25,1);k.scale.set(1.7,.45,.5);}
-    if(L.exit){var ex=L.exit;box(dynamicGroup,ex.x+ex.w/2,ex.y+ex.h/2,ex.w,ex.h,16,38,g.keyGot?0x3ce9c0:0x6b4c83,.5,g.keyGot?0x24ffc4:0x8d54cb,.25);var ring=new T.Mesh(new T.TorusGeometry(25,2.5,8,32),material(g.keyGot?0x72ffe0:0xb68bff,.4,.25,g.keyGot?0x42ffca:0x8a3dff,.9));ring.position.set(ex.x+ex.w/2,544-(ex.y+ex.h/2),60);dynamicGroup.add(ring);}
+    if(L.exit){var ex=L.exit;boxC(dynamicGroup,ex.x+ex.w/2,ex.y+ex.h/2,ex.w,ex.h,16,38,g.keyGot?0x3ce9c0:0x6b4c83,.5,g.keyGot?0x24ffc4:0x8d54cb,.25);var ring=new T.Mesh(new T.TorusGeometry(25,2.5,8,32),material(g.keyGot?0x72ffe0:0xb68bff,.4,.25,g.keyGot?0x42ffca:0x8a3dff,.9));ring.position.set(ex.x+ex.w/2,544-(ex.y+ex.h/2),60);dynamicGroup.add(ring);}
     (g.ghosts||[]).forEach(function(gh){astronaut(dynamicGroup,gh.ent,true,t);});
     if(g.player){var pl=g.player;var sh=new T.Mesh(new T.CircleGeometry(14,24),new T.MeshBasicMaterial({color:0x2edfff,transparent:true,opacity:.25,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(pl.x+pl.w/2,5,96);dynamicGroup.add(sh);astronaut(dynamicGroup,pl,false,t);}
   }
@@ -137,8 +143,11 @@ function init(){
   api.render=function(g,t){
     if(!g)return;api.show(true);
     if(currentLevel!==g.level)buildStatic(g.level);
-    rebuildDynamic(g,t||0);
-    cyanLight.position.x=430+Math.sin(t*.4)*130;purpleLight.position.x=810+Math.cos(t*.32)*90;
+    var now=t||0;
+    if(dynamicDirty || lastDynamicBuild<0 || now-lastDynamicBuild>=1/30){
+      rebuildDynamic(g,now); lastDynamicBuild=now; dynamicDirty=false;
+    }
+    cyanLight.position.x=430+Math.sin(now*.4)*130;purpleLight.position.x=810+Math.cos(now*.32)*90;
     renderer.render(scene,camera);
   };
   api.ready=true;

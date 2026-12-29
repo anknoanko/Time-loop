@@ -100,7 +100,7 @@ function makeTouchBar(){
     'position:fixed;left:0;right:0;bottom:0;height:96px;' +
     'padding:8px 16px calc(8px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:space-between;gap:12px;'
+    'justify-content:space-between;gap:12px;' +
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
     'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
