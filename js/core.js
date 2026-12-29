@@ -13,7 +13,7 @@
   var TICK = 1 / 60, LOOP_TIME = 15.0;
 
   // Física ajustada: saltos mais altos e maior distância.
-  var GRAV = 0.50, MAXFALL = 12.0, WALK = 3.3;
+  var GRAV = 0.50, MAXFALL = 12.0, WALK = 3.6;
   var ACC_G = 0.55, ACC_A = 0.35, FRIC_G = 0.75, FRIC_A = 0.97;
   var JUMPV = 13.5, JUMPCUT = 9.0, COYOTE = 6, BUFFER = 6;
 
