@@ -117,7 +117,12 @@ function makeTouchBar(){
   function add(label,control,wide){
     var b=document.createElement('button');
     b.type='button';
-    b.textContent=label;
+    /* O botão de reinício passa a mostrar a silhueta do eco temporal. */
+    if(control==='rst'){
+      b.innerHTML='<svg viewBox="0 0 48 48" width="31" height="31" aria-hidden="true" focusable="false"><defs><linearGradient id="tlEchoIcon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ffff"/><stop offset=".48" stop-color="#69f5ee"/><stop offset="1" stop-color="#3d8cff"/></linearGradient></defs><path d="M15 18a9 9 0 0 1 18 0v5l4 5v9H11v-9l4-5z" fill="url(#tlEchoIcon)" fill-opacity=".72" stroke="#d9ffff" stroke-width="2" stroke-linejoin="round"/><path d="M18 18a6 6 0 0 1 12 0v4H18z" fill="#102c50" stroke="#baffff" stroke-width="1.5"/><path d="M17 29l-4 5m18-5 4 5M19 37l-2 5m12-5 2 5" fill="none" stroke="#aafffb" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="27" r="2" fill="#fff"/><path d="M7 12q5-7 12-7M7 12l1-6m-1 6 6 1" fill="none" stroke="#8effef" stroke-width="2" stroke-linecap="round"/></svg>';
+    }else{
+      b.textContent=label;
+    }
     b.dataset.wide=wide?'1':'0';
     touchButtons.push(b);
     b.setAttribute('aria-label',control);
@@ -126,7 +131,7 @@ function makeTouchBar(){
       'height:68px;' +
       (wide?'min-width:76px;':'flex:1;max-width:112px;') +
       'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';' +
-      'border-radius:18px;' +
+      'border-radius:18px;display:flex;align-items:center;justify-content:center;' +
       'background:linear-gradient(145deg,#344565,#171f38);' +
       'color:#fff2df;font:bold 27px monospace;' +
       'box-shadow:0 3px 0 #090f20,inset 0 1px 5px rgba(255,255,255,.16);' +
