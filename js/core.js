@@ -318,7 +318,8 @@
       var platePressed = false;
 
       for (var j = 0; j < ents.length; j++) {
-        // Não ignorar o jogador: todos os intervenientes podem ativar a placa.
+        // echoOnly reserva a placa aos ecos; ents[0] é sempre o jogador.
+        if (p.echoOnly && j === 0) continue;
         if (rectsOverlap(ents[j], p)) {
           platePressed = true;
           break;
@@ -333,7 +334,8 @@
       var s = lvl.switches[i];
 
       for (j = 0; j < ents.length; j++) {
-        // Não ignorar o jogador: jogador e sombras ativam o interruptor.
+        // echoOnly reserva o interruptor aos ecos; ents[0] é o jogador.
+        if (s.echoOnly && j === 0) continue;
         if (rectsOverlap(ents[j], s)) {
           g.groups[s.g] = Math.round(s.time * 60);
           break;
@@ -461,6 +463,8 @@
       m.dx = 0; m.dy = 0;
     });
     if (lvl.key) lvl.key.got = false;
+    // Reinício completo da sala também repõe todos os colecionáveis.
+    (lvl.orbs || []).forEach(function (orb) { orb.got = false; });
     return createGame(lvl);
   }
 

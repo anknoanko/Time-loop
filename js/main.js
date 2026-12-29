@@ -25,20 +25,31 @@ var touchButtons=[];
 function isFullScreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('tl-pseudo-fullscreen'));}
 canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 function resize(){
+  // Um único letterbox para o Canvas 2D e o renderer 3D.
+  // A área útil reserva espaço para a barra tátil e mantém sempre 960x544.
   var full=isFullScreen(), barH=(touchDevice?(full?72:96):0);
-  var screenW=Math.max(1,window.innerWidth), screenH=Math.max(180,window.innerHeight-barH);
-  canvas.style.position='absolute';canvas.style.transform='none';canvas.style.top='0';
-  if(full){
-    canvas.style.left='0';canvas.style.width=screenW+'px';canvas.style.height=screenH+'px';
-    canvas.width=Math.round(screenW*DPR);canvas.height=Math.round(screenH*DPR);
-    SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
-  }else{
-    var scale=Math.min(screenW/VW,screenH/VH), cssW=VW*scale, cssH=VH*scale;
-    canvas.style.left=((screenW-cssW)/2)+'px';canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
-    canvas.width=Math.round(cssW*DPR);canvas.height=Math.round(cssH*DPR);
-    SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
+  var screenW=Math.max(1,window.innerWidth);
+  var screenH=Math.max(180,window.innerHeight-barH);
+  var scale=Math.min(screenW/VW,screenH/VH);
+  var cssW=VW*scale, cssH=VH*scale;
+  var offsetX=(screenW-cssW)/2;
+  var offsetY=(screenH-cssH)/2;
+
+  canvas.style.position='absolute';
+  canvas.style.transform='none';
+  canvas.style.left=offsetX+'px';
+  canvas.style.top=offsetY+'px';
+  canvas.style.width=cssW+'px';
+  canvas.style.height=cssH+'px';
+  canvas.width=Math.max(1,Math.round(cssW*DPR));
+  canvas.height=Math.max(1,Math.round(cssH*DPR));
+  SCALEX=canvas.width/VW;
+  SCALEY=canvas.height/VH;
+
+  // O 3D recebe exatamente a mesma caixa CSS do Canvas 2D.
+  if(window.TL3D&&TL3D.ready){
+    TL3D.resize(offsetX,offsetY,cssW,cssH);
   }
-  if(window.TL3D&&TL3D.ready){TL3D.resize(parseFloat(canvas.style.left)||0,0,parseFloat(canvas.style.width)||screenW,parseFloat(canvas.style.height)||screenH);}
   if(touchBar){
     touchBar.style.height=(full?'72px':'96px');
     touchBar.style.padding=full?'4px 10px calc(4px + env(safe-area-inset-bottom))':'8px 16px calc(8px + env(safe-area-inset-bottom))';

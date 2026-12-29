@@ -138,7 +138,16 @@ function init(){
     (g.ghosts||[]).forEach(function(gh){astronaut(dynamicGroup,gh.ent,true,t);});
     if(g.player){var pl=g.player;var sh=new T.Mesh(new T.CircleGeometry(14,24),new T.MeshBasicMaterial({color:0x2edfff,transparent:true,opacity:.25,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(pl.x+pl.w/2,5,96);dynamicGroup.add(sh);astronaut(dynamicGroup,pl,false,t);}
   }
-  api.resize=function(left,top,width,height){lastWidth=width;lastHeight=height;canvas.style.left=left+'px';canvas.style.top=top+'px';canvas.style.width=width+'px';canvas.style.height=height+'px';renderer.setSize(Math.max(1,width),Math.max(1,height),false);};
+  api.resize=function(left,top,width,height){
+    // Recebe a caixa letterbox calculada pelo main.js; não recalcula a escala.
+    lastWidth=Math.max(1,width);lastHeight=Math.max(1,height);
+    canvas.style.position='absolute';
+    canvas.style.left=(left||0)+'px';
+    canvas.style.top=(top||0)+'px';
+    canvas.style.width=lastWidth+'px';
+    canvas.style.height=lastHeight+'px';
+    renderer.setSize(lastWidth,lastHeight,false);
+  };
   api.show=function(v){canvas.style.display=v?'block':'none';};
   api.render=function(g,t){
     if(!g)return;api.show(true);
