@@ -7,6 +7,7 @@
    - Reposição dos saltos ao aterrar.
    - Colisão correta com plataformas unidirecionais.
    - Portas sem colisão enquanto o respetivo grupo está aberto.
+   - Jogador e sombras podem ativar placas e interruptores.
 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -307,28 +308,36 @@
     physicsMove(g, g.player, pin);
     g.rec.push(pack(input));
 
-    // Placas e interruptores: qualquer entidade viva pode ativá-los.
+    // Placas e interruptores: jogador e todas as sombras podem ativá-los.
     var ents = [g.player];
     for (i = 0; i < g.ghosts.length; i++) ents.push(g.ghosts[i].ent);
     var pressed = {};
 
     for (i = 0; i < lvl.plates.length; i++) {
       var p = lvl.plates[i];
+      var platePressed = false;
+
       for (var j = 0; j < ents.length; j++) {
-        if (p.echoOnly && j === 0) continue; // esta placa só aceita ecos
+        // Não ignorar o jogador: todos os intervenientes podem ativar a placa.
         if (rectsOverlap(ents[j], p)) {
-          pressed[p.g] = true;
+          platePressed = true;
           break;
         }
       }
-      p.pressed = !!pressed[p.g];
+
+      p.pressed = platePressed;
+      if (platePressed) pressed[p.g] = true;
     }
 
     for (i = 0; i < lvl.switches.length; i++) {
       var s = lvl.switches[i];
+
       for (j = 0; j < ents.length; j++) {
-        if (s.echoOnly && j === 0) continue; // este interruptor só aceita ecos
-        if (rectsOverlap(ents[j], s)) g.groups[s.g] = Math.round(s.time * 60);
+        // Não ignorar o jogador: jogador e sombras ativam o interruptor.
+        if (rectsOverlap(ents[j], s)) {
+          g.groups[s.g] = Math.round(s.time * 60);
+          break;
+        }
       }
     }
 
