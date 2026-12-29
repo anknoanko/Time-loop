@@ -197,22 +197,36 @@ function drawBackdrop(){
 
 /* PEÇAS DO CENÁRIO */
 function drawTile(x,y){
-  // Blocos tecnológicos de superfície, como plataformas de uma base espacial.
-  rect(x,y,TILE,TILE,gradient(x,y,TILE,TILE,[[0,'#536b8e'],[.18,'#293d67'],[.62,'#172747'],[1,'#091329']]));
-  rect(x,y,TILE,2,'#74eaff');rect(x+2,y+4,TILE-4,1,'rgba(255,255,255,.28)');
-  outline(x+3.5,y+5.5,TILE-7,TILE-9,3,'rgba(113,191,255,.38)',1);
-  rect(x+6,y+11,7,2,'#456c9c');rect(x+18,y+11,8,2,'#2d4d7b');
-  for(var j=0;j<3;j++)rect(x+7+j*7,y+19,4,2,'rgba(87,213,255,.38)');
-  circle(x+5,y+6,1.3,'#d1f6ff');circle(x+TILE-5,y+6,1.3,'#d1f6ff');
-  rect(x+1,y+TILE-2,TILE-2,2,'#050c1d');
+  // Painel modular de uma plataforma orbital: metal, juntas e luzes de serviço.
+  rect(x,y,TILE,TILE,gradient(x,y,TILE,TILE,[[0,'#8299b8'],[.12,'#405a7d'],[.55,'#263b5c'],[1,'#101d35']]));
+  rect(x,y,TILE,3,'#b8eaff');rect(x+2,y+4,TILE-4,1,'rgba(255,255,255,.32)');
+  outline(x+3.5,y+6,TILE-7,TILE-11,3,'rgba(155,205,238,.48)',1);
+  // Chapas sobrepostas e nervuras estruturais.
+  rect(x+5,y+10,9,3,'#637f9f');rect(x+17,y+10,10,3,'#526e91');
+  rect(x+6,y+17,20,2,'#172b48');rect(x+7,y+20,18,1,'rgba(174,222,255,.35)');
+  for(var j=0;j<3;j++){rect(x+7+j*7,y+24,4,2,j===1?'#55e8ef':'#397da7');}
+  circle(x+5,y+6,1.5,'#e5fbff');circle(x+TILE-5,y+6,1.5,'#e5fbff');
+  rect(x+1,y+TILE-3,TILE-2,3,'#071326');rect(x+4,y+TILE-2,6,1,'#4ad9e8');
 }
 function drawPlatform(o){
-  ctx.save();ctx.shadowColor='#53dfff';ctx.shadowBlur=12;
-  round(o.x+2,o.y+5,o.w,o.h,5,'rgba(0,0,0,.5)');
-  round(o.x,o.y,o.w,o.h,5,gradient(o.x,o.y,o.w,o.h,[[0,'#83b9df'],[.18,'#345b8b'],[1,'#142746']]));ctx.restore();
-  outline(o.x,o.y,o.w,o.h,5,'#8deeff',1);rect(o.x+5,o.y+3,o.w-10,2,'#d7faff');
-  for(var xx=o.x+10;xx<o.x+o.w-8;xx+=24){rect(xx,o.y+Math.max(7,o.h*.55),10,2,'#3b86b5');circle(xx+5,o.y+o.h-3,1.4,'#8cfff0');}
-  glow(o.x+8,o.y+o.h+2,Math.max(4,o.w-16),1,'#52eaff',8);
+  ctx.save();
+  // Sombra e corpo espesso em metal escovado.
+  round(o.x+2,o.y+7,o.w,o.h+2,4,'rgba(0,0,0,.58)');
+  round(o.x,o.y+2,o.w,o.h,4,gradient(o.x,o.y,o.w,o.h+4,[[0,'#9bb6d2'],[.16,'#526f91'],[.52,'#304966'],[1,'#14263e']]));
+  // Borda superior clara e faixa frontal segmentada.
+  round(o.x,o.y,o.w,5,3,'#b8eaff');rect(o.x+3,o.y+2,o.w-6,1,'#f1fcff');
+  rect(o.x+2,o.y+7,o.w-4,2,'#203c5a');rect(o.x+3,o.y+o.h-4,o.w-6,2,'#0b172b');
+  for(var xx=o.x+9;xx<o.x+o.w-7;xx+=24){
+    // Reforços, parafusos e pequenas janelas de energia.
+    rect(xx,o.y+9,13,Math.max(3,o.h-12),'#3c5a78');
+    rect(xx+2,o.y+10,9,2,'#7898b8');
+    circle(xx+3,o.y+o.h-3,1.3,'#b9efff');circle(xx+10,o.y+o.h-3,1.3,'#b9efff');
+    rect(xx+4,o.y+5,5,1,'#d7faff');
+  }
+  // Pequenos módulos luminosos sob a plataforma.
+  ctx.shadowColor='#45e8ff';ctx.shadowBlur=10;
+  for(xx=o.x+12;xx<o.x+o.w-8;xx+=32)rect(xx,o.y+o.h,10,2,'#42ddec');
+  ctx.restore();
 }
 function drawDoor(d){
   var open=game.groups&&game.groups[d.g]>0;
@@ -223,7 +237,35 @@ function drawDoor(d){
 }
 function drawPlate(p){var c=p.pressed?'#8df0ce':'#d99b76';ctx.save();ctx.shadowColor=c;ctx.shadowBlur=15;round(p.x-3,p.y+3,p.w+6,8,3,'#262437');round(p.x,p.y,p.w,p.pressed?4:7,2,c);ctx.restore();line(p.x+4,p.y+2,p.x+p.w-4,p.y+2,'#fff0d6',1);}
 function drawSwitch(s){var on=game.groups&&game.groups[s.g]>0,c=on?'#8df0ce':'#d58d76';round(s.x,s.y,s.w,s.h,6,'#28263b');outline(s.x,s.y,s.w,s.h,6,'#d4a18a',2);round(s.x+5,s.y+5,s.w-10,s.h-10,4,on?'#27594f':'#493344');ctx.save();ctx.shadowColor=c;ctx.shadowBlur=18;circle(s.x+s.w/2,s.y+s.h/2,Math.min(s.w,s.h)*.23,c);ctx.restore();circle(s.x+s.w/2-2,s.y+s.h/2-2,2,'#fff4df');}
-function drawLaser(lz){var off=game.groups&&game.groups[lz.g]>0;round(lz.x-7,lz.y+lz.h/2-8,14,16,4,'#8b7882');round(lz.x+lz.w-7,lz.y+lz.h/2-8,14,16,4,'#8b7882');if(!off){ctx.save();ctx.shadowColor='#ff6b66';ctx.shadowBlur=20;rect(lz.x,lz.y,lz.w,lz.h,'#ff6b66');ctx.restore();ctx.globalAlpha=.28;rect(lz.x-2,lz.y-3,lz.w+4,lz.h+6,'#ff6b66');ctx.globalAlpha=1;line(lz.x,lz.y+lz.h/2,lz.x+lz.w,lz.y+lz.h/2,'#fff0d9',1);}else{ctx.globalAlpha=.12;rect(lz.x,lz.y,lz.w,lz.h,'#ff6b66');ctx.globalAlpha=1;}}
+function drawLaser(lz){
+  var off=game.groups&&game.groups[lz.g]>0;
+  var cy=lz.y+lz.h/2, pulse=.72+.28*Math.sin(time*18);
+  // Emissores metálicos com base, aro de contenção e lente central.
+  function emitter(x){
+    ctx.save();ctx.shadowColor=off?'#68eacb':'#ff536d';ctx.shadowBlur=off?5:12;
+    round(x-10,cy-12,20,24,5,gradient(x-10,cy-12,20,24,[[0,'#a9bfd2'],[.35,'#526b88'],[1,'#172a43']]));
+    outline(x-10,cy-12,20,24,5,'#c2e7f7',1);
+    round(x-6,cy-7,12,14,4,'#101d33');
+    circle(x,cy,4,off?'#4cba9e':'#ff405f');
+    ctx.shadowBlur=off?4:18;circle(x,cy,2,off?'#c5fff0':'#fff0f4');
+    line(x-6,cy-10,x+6,cy-10,'rgba(255,255,255,.65)',1);
+    ctx.restore();
+  }
+  emitter(lz.x);emitter(lz.x+lz.w);
+  if(!off){
+    ctx.save();ctx.globalAlpha=.22*pulse;ctx.shadowColor='#ff315d';ctx.shadowBlur=24;
+    rect(lz.x+7,cy-7,lz.w-14,14,'#ff315d');ctx.restore();
+    ctx.save();ctx.shadowColor='#ff315d';ctx.shadowBlur=15;
+    rect(lz.x+7,cy-2,lz.w-14,4,'#ff426a');
+    rect(lz.x+7,cy-1,lz.w-14,2,'#fff5fb');ctx.restore();
+    // Pequenas descargas elétricas ao longo do feixe.
+    ctx.save();ctx.globalAlpha=.65;
+    for(var i=0;i<5;i++){var xx=lz.x+12+((time*90+i*37)%(Math.max(1,lz.w-24)));circle(xx,cy+Math.sin(time*20+i)*2,1.1,'#fff');}
+    ctx.restore();
+  }else{
+    ctx.save();ctx.globalAlpha=.12;rect(lz.x+7,cy-1,lz.w-14,2,'#78f5d6');ctx.restore();
+  }
+}
 
 /* EXPLORADOR: ARMADURA MODULAR */
 function drawFigure(e,alpha,isPlayer){
@@ -231,7 +273,7 @@ function drawFigure(e,alpha,isPlayer){
   var speed=Math.min(1,Math.abs(e.vx||0)/3),walk=moving&&ground?Math.sin(time*15)*2.8*speed:0;
   var bob=moving&&ground?Math.abs(Math.sin(time*15))*1.1:(!ground?Math.sin(time*7)*.8:0);
   var facing=(e.vx||0)<-.1?-1:1,thrust=!ground;
-  ctx.save();ctx.globalAlpha=alpha;ctx.translate(e.x+w/2,e.y+h/2);ctx.scale(facing,1);ctx.translate(-w/2,-h/2+bob);
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(e.x+w/2,e.y+h/2);ctx.scale(facing,1);ctx.scale(1.28,1.28);ctx.translate(-w/2,-h/2+bob);
   if(ground){ctx.globalAlpha*=.35;ellipse(w/2,h+2,w*.8,3,'#000');ctx.globalAlpha=alpha;}
   if(isPlayer){ctx.save();ctx.globalAlpha*=.2;ctx.shadowColor='#69dfff';ctx.shadowBlur=22;ellipse(w/2,h*.45,17,20,'#4fcfff');ctx.restore();}
   // Jet pack duplo, maior e claramente visível atrás do astronauta.
