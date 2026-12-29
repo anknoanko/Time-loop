@@ -49,7 +49,8 @@ function init(){
   // Câmara centrada no mapa 960x544.
   // Os limites correspondem agora às coordenadas reais do jogo.
   var camera = new T.OrthographicCamera(
-    0,960,544,0,1,3000
+    -480,480,272,-272,1,3000
+);
   );
   camera.position.set(480,272,1100);
   camera.lookAt(480,272,0);
