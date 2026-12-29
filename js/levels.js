@@ -40,11 +40,13 @@
         plates: [{ c: 4, r: 15, g: 0, echoOnly: true}, { c: 14, r: 15, g: 1, echoOnly: true}], orbs: [[12, 11], [19, 15]],
         policy: [[{ go: 150 }], [{ go: 405 }], [{ go: 940 }]] }),
 
-    lvl('Laser', 'Primeiro deixa uma sombra na placa antes do primeiro laser. Depois deixa outra na segunda placa. Com os dois ecos a segurar os mecanismos, atravessa os dois feixes em segurança.',
+    lvl('Laser', 'Os ecos sobrevivem aos lasers. Deixa um eco em cada placa para desligar os feixes baixos junto ao chão e atravessa.',
       { spawn: [1, 15], exit: [27, 16], solids: F([[15, 17]]),
-        lasers: [{ c: 10, r: 0, w: 1, h: 17, g: 0 }, { c: 20, r: 0, w: 1, h: 17, g: 1 }],
-        plates: [{ c: 5, r: 15, g: 0, echoOnly: true}, { c: 13, r: 15, g: 1, echoOnly: true}], orbs: [[7, 15], [17, 15], [24, 15]],
-        policy: [[{ go: 940 }], [{ go: 940 }], [{ go: 940 }]] }),
+        // Feixes baixos, colocados ao nível do chão (não atravessam o ecrã todo).
+        lasers: [{ c: 10, r: 15, w: 1, h: 1, g: 0 }, { c: 20, r: 15, w: 1, h: 1, g: 1 }],
+        // Placas em terreno seguro, antes de cada feixe.
+        plates: [{ c: 6, r: 15, g: 0, echoOnly: true}, { c: 18, r: 15, g: 1, echoOnly: true}], orbs: [[8, 15], [13, 15], [24, 15]],
+        policy: [[{ go: 940 }], [{ go: 940 }]] }),
 
     lvl('A Chave', 'A chave é tua para sempre, mas o caminho até ela está protegido. Abre a porta com um eco e salta os bloqueios.',
       { spawn: [1, 15], exit: [27, 16], solids: F([[13, 14], [21, 22]])
