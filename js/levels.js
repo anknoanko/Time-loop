@@ -110,11 +110,11 @@
         lasers: [{ c: 16, r: 14, w: 1, h: 2 }], orbs: [[8, 11], [17, 9], [23, 15]],
         policy: [[{ go: 850, hop: [110] }, { go: 140 }], [{ wait: 4.4 }, { go: 940 }]] }),
 
-    lvl('Sob Fogo', 'O fosso está coberto por um feixe letal. Um eco tem de chegar à placa do outro lado para desligar o laser antes da tua travessia.',
+    lvl('Sob Fogo', 'Primeiro deixa um eco na placa inicial para desligar o feixe sobre o fosso. Depois atravessa na plataforma móvel e usa a placa do outro lado para passar pelo último laser.',
       { spawn: [1, 15], exit: [28, 16], solids: F([[9, 21]]).concat([[23, 13, 2, 1]]),
         movers: [{ c: 6, r: 16, w: 3, h: 1, c2: 22, r2: 16, speed: 2.1 }],
         lasers: [{ c: 9, r: 15, w: 13, h: 1, g: 0 }, { c: 24, r: 14, w: 1, h: 3, g: 1 }],
-        plates: [{ c: 22, r: 15, g: 0 }, { c: 23, r: 15, g: 1 }], orbs: [[13, 13], [19, 13]],
+        plates: [{ c: 5, r: 15, g: 0 }, { c: 24, r: 15, g: 1 }], orbs: [[13, 13], [19, 13]],
         policy: [[{ go: 200 }, { rideM: 0, exit: 660 }, { go: 940 }], [{ go: 200 }, { rideM: 0, exit: 660 }, { go: 940 }]] }),
 
     lvl('O Cofre', 'O cofre exige duas placas, dois ecos e uma chave. A passagem final tem um laser: prepara o caminho antes de recolher a chave.',
