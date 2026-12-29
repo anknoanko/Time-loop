@@ -18,7 +18,7 @@
   var TICK = 1 / 60, LOOP_TIME = 15.0;
   var GRAV = 0.55, MAXFALL = 12.0, WALK = 3.3;
   var ACC_G = 0.55, ACC_A = 0.35, FRIC_G = 0.75, FRIC_A = 0.97;
-  var JUMPV = 14.0, JUMPCUT = 7.0, COYOTE = 6, BUFFER = 6;
+  var JUMPV = 11.4, JUMPCUT = 4.0, COYOTE = 6, BUFFER = 6;
   var MAXGHOSTS = 10, MAX_JUMPS = 2;
 
   function rectsOverlap(a, b) {
@@ -58,10 +58,10 @@
       L.lasers.push({ x: tpx(l.c) + 2, y: tpy(l.r) + 6, w: l.w * TILE - 4, h: (l.h || 1) * TILE - 12, g: l.g || 0 });
     });
     (def.plates || []).forEach(function (p) {
-      L.plates.push({ x: tpx(p.c) + 2, y: tpy(p.r) + 24, w: 28, h: 8, g: p.g || 0 });
+      L.plates.push({ x: tpx(p.c) + 2, y: tpy(p.r) + 24, w: 28, h: 8, g: p.g || 0, echoOnly: !!p.echoOnly });
     });
     (def.switches || []).forEach(function (s) {
-      L.switches.push({ x: tpx(s.c) + 4, y: tpy(s.r) + 4, w: 24, h: 28, g: s.g || 0, time: s.time || 3.0 });
+      L.switches.push({ x: tpx(s.c) + 4, y: tpy(s.r) + 4, w: 24, h: 28, g: s.g || 0, time: s.time || 3.0, echoOnly: !!s.echoOnly });
     });
     (def.movers || []).forEach(function (m) {
       L.movers.push(mkMover(tpx(m.c), tpy(m.r), m.w * TILE, m.h * TILE, tpx(m.c2), tpy(m.r2), m.speed));
@@ -315,6 +315,7 @@
     for (i = 0; i < lvl.plates.length; i++) {
       var p = lvl.plates[i];
       for (var j = 0; j < ents.length; j++) {
+        if (p.echoOnly && j === 0) continue; // esta placa só aceita ecos
         if (rectsOverlap(ents[j], p)) {
           pressed[p.g] = true;
           break;
@@ -326,6 +327,7 @@
     for (i = 0; i < lvl.switches.length; i++) {
       var s = lvl.switches[i];
       for (j = 0; j < ents.length; j++) {
+        if (s.echoOnly && j === 0) continue; // este interruptor só aceita ecos
         if (rectsOverlap(ents[j], s)) g.groups[s.g] = Math.round(s.time * 60);
       }
     }
