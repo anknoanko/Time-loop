@@ -1,12 +1,13 @@
-/* TIME LOOP - style.css
-   Proteção dos controlos contra seleção e menus de toque prolongado.
-*/
+
+/* TIME LOOP - STYLE MOBILE FULL WIDTH */
+
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  height: 100%;
   background: #05050e;
   overflow: hidden;
-  height: 100%;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -15,8 +16,8 @@ html, body {
   font-family: monospace;
 }
 
-/* Impede seleção e menu de toque prolongado nos elementos do jogo. */
 *, *::before, *::after {
+  box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -24,15 +25,19 @@ html, body {
   -webkit-user-drag: none;
 }
 
-/* Canvas do jogo. */
+/* Jogo ocupa toda a largura disponível */
 #game {
   display: block;
-  margin: 0 auto;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: auto !important;
+  margin: 0;
+  padding: 0;
   image-rendering: pixelated;
   touch-action: none;
 }
 
-/* Controlos e botões: mantém o toque direto e evita gestos do navegador. */
+/* Controlos */
 button,
 [role="button"],
 .control,
@@ -49,11 +54,48 @@ button,
   outline: none;
 }
 
-/* Evita que imagens/ícones dos controlos sejam arrastados. */
+/* Barra de controlos do TIME LOOP */
+#time-loop-touchbar {
+  gap: 7px !important;
+  padding: 5px 8px !important;
+}
+
+/* Botões mais pequenos */
+#time-loop-touchbar button {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  font-size: 19px !important;
+  border-radius: 12px !important;
+  padding: 0 !important;
+}
+
+/* Ícones dos controlos */
 button img,
 [role="button"] img,
 .control img,
 .controls img {
   pointer-events: none;
   -webkit-user-drag: none;
+}
+
+/* Ecrãs horizontais */
+@media (orientation: landscape) {
+  #game {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+
+  #time-loop-touchbar {
+    padding: 3px 8px !important;
+  }
+
+  #time-loop-touchbar button {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    font-size: 17px !important;
+  }
 }
