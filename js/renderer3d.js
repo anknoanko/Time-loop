@@ -7,12 +7,16 @@
 */
 (function () {
 'use strict';
+
 var api = { ready:false, canvas:null, render:function(){}, resize:function(){}, show:function(){} };
 window.TL3D = api;
+
 var script = document.createElement('script');
-script.src = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+script.src = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
 script.onload = init;
-script.onerror = function(){ api.error = 'Não foi possível carregar o motor 3D. Verifica a ligação à Internet.'; };
+script.onerror = function(){
+  api.error = 'Não foi possível carregar o motor 3D. Verifica a ligação à Internet.';
+};
 document.head.appendChild(script);
 
 function init(){
@@ -22,6 +26,7 @@ function init(){
   var canvas = document.createElement('canvas');
   canvas.id = 'tl3d';
   canvas.style.cssText = 'position:absolute;left:0;top:0;z-index:0;pointer-events:none;display:none;background:#030615';
+
   var gameCanvas = document.getElementById('game');
   document.body.insertBefore(canvas, gameCanvas || document.body.firstChild);
   api.canvas = canvas;
@@ -40,7 +45,7 @@ function init(){
   }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
-  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
 
@@ -48,7 +53,7 @@ function init(){
   scene.background = new T.Color(0x030615);
   scene.fog = new T.FogExp2(0x071329,0.00055);
 
-
+  // Câmara alinhada com o espaço original de 960x544.
   var camera = new T.OrthographicCamera(
     -480, 480,
     272, -272,
@@ -58,7 +63,7 @@ function init(){
   camera.position.set(480, 272, 1100);
   camera.lookAt(480, 272, 0);
   camera.updateProjectionMatrix();
-   
+
   scene.add(new T.HemisphereLight(0x9bcfff,0x101329,2.1));
 
   var keyLight = new T.DirectionalLight(0xc9eaff,2.5);
@@ -94,12 +99,12 @@ function init(){
     c.height=512;
     var ctx=c.getContext('2d');
 
-    var g=ctx.createLinearGradient(0,0,512,512);
-    g.addColorStop(0,'#aabed0');
-    g.addColorStop(.48,'#526d86');
-    g.addColorStop(1,'#172d48');
+    var gr=ctx.createLinearGradient(0,0,512,512);
+    gr.addColorStop(0,'#aabed0');
+    gr.addColorStop(.48,'#526d86');
+    gr.addColorStop(1,'#172d48');
 
-    ctx.fillStyle=g;
+    ctx.fillStyle=gr;
     ctx.fillRect(0,0,512,512);
 
     for(var i=0;i<11500;i++){
@@ -128,7 +133,7 @@ function init(){
     }
 
     var tex=new T.CanvasTexture(c);
-    tex.colorSpace=T.SRGBColorSpace;
+    tex.encoding=T.sRGBEncoding;
     tex.wrapS=tex.wrapT=T.RepeatWrapping;
     tex.repeat.set(1,1);
     tex.anisotropy=4;
