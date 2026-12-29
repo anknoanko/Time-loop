@@ -1,5 +1,7 @@
 
-/* TIME LOOP - main.js */
+/* TIME LOOP - main.js
+   Versão com objetivos e instruções permanentes.
+*/
 (function () {
 'use strict';
 
@@ -24,6 +26,30 @@ function persist() {
     localStorage.setItem('timeloop_save', JSON.stringify(save));
   } catch (e) {}
 }
+
+/* ---------- instruções dos níveis ---------- */
+var GUIDES = [
+  ['CHEGA À SAÍDA VERDE', 'Usa as setas para andar e o botão S para saltar.'],
+  ['CHEGA À SAÍDA', 'Salta os buracos. O relógio reinicia a cada 15 segundos.'],
+  ['ABRE A PORTA', 'Fica no botão amarelo. No ciclo seguinte, o teu eco repete a ação.'],
+  ['ABRE AS DUAS PORTAS', 'Deixa um eco em cada botão amarelo, em ciclos diferentes.'],
+  ['DESLIGA O LASER', 'Deixa o teu eco no botão para manter o laser desligado.'],
+  ['APANHA A CHAVE E SAI', 'Usa um eco para manter a porta aberta. A chave fica contigo entre ciclos.'],
+  ['ATRAVESSA O FOSSO', 'Espera pela plataforma azul. Salta para cima dela e atravessa.'],
+  ['CHEGA À SAÍDA NO ALTO', 'Sobe no elevador e usa as plataformas para chegar à saída.'],
+  ['ABRE A PORTA TEMPORÁRIA', 'Carrega no interruptor e corre. A porta só fica aberta durante alguns segundos.'],
+  ['ABRE A PORTA E SAI', 'O teu eco repete a ativação do interruptor. Aproveita o tempo para passar.'],
+  ['ABRE AS TRÊS PORTAS', 'Usa três ciclos para deixar um eco em cada botão.'],
+  ['DESLIGA OS TRÊS LASERS', 'Deixa um eco em cada botão amarelo. Cada eco mantém um laser desligado.'],
+  ['ABRE A PORTA DEPOIS DO FOSSO', 'Atravessa na plataforma móvel e deixa um eco no botão final.'],
+  ['ABRE A PORTA E SAI', 'Usa o elevador para chegar ao botão que está no alto.'],
+  ['PASSA PELA PORTA TEMPORÁRIA', 'Deixa um eco no interruptor. Espera pela abertura e corre até à saída.'],
+  ['ATRAVESSA O FOSSO', 'Usa a plataforma móvel. O eco anterior deve desligar o laser final.'],
+  ['ABRE AS DUAS PORTAS', 'Usa os botões e recolhe a chave antes de sair.'],
+  ['ATIVA O INTERRUPTOR NO ALTO', 'Sobe no elevador. Deixa o eco junto ao interruptor para abrir a porta.'],
+  ['ABRE AS PORTAS E DESLIGA O LASER', 'Usa os ecos para manter os botões ativos e libertar o caminho.'],
+  ['ESCAPA DA INSTALAÇÃO', 'Recolhe a chave, usa os ecos, atravessa a plataforma e evita o laser.']
+];
 
 /* ---------- canvas ---------- */
 var canvas = document.getElementById('game');
@@ -62,7 +88,7 @@ function toV(ev) {
 /* ---------- estado ---------- */
 var state = 'menu', levelIdx = 0, game = null;
 var acc = 0, last = 0, time = 0;
-var flash = 0, flashCol = '#fff', ring = null, hintT = 0;
+var flash = 0, flashCol = '#fff', ring = null;
 var stats = { loops: 0 };
 
 function freshGame(i) {
@@ -76,7 +102,6 @@ function freshGame(i) {
   stats.loops = 0;
   flash = 0;
   ring = null;
-  hintT = 6;
 
   held.left = false;
   held.right = false;
@@ -347,8 +372,6 @@ function frame(now) {
       ring.t += dt;
       if (ring.t > 0.8) ring = null;
     }
-
-    if (hintT > 0) hintT -= dt;
   }
 
   render();
@@ -411,9 +434,8 @@ function drawLevel() {
     }
   }
 
-  ctx.fillStyle = '#3d3d70';
-
   L.oneways.forEach(function (o) {
+    ctx.fillStyle = '#3d3d70';
     ctx.fillRect(o.x, o.y, o.w, 8);
   });
 
@@ -524,8 +546,12 @@ function drawLevel() {
 
 function drawHUD() {
   var L = game.level;
+  var guide = GUIDES[levelIdx] || [
+    'CHEGA À SAÍDA',
+    L.hint || 'Explora a sala e descobre como avançar.'
+  ];
 
-  rr(0, 0, VW, 44, 'rgba(5,5,20,0.65)');
+  rr(0, 0, VW, 44, 'rgba(5,5,20,0.75)');
 
   txt('N' + (levelIdx + 1) + ' ' + L.name,
     14, 29, 18, '#aab', 'left');
@@ -553,15 +579,11 @@ function drawHUD() {
       game.keyGot ? '#3cffa0' : '#ff5566');
   }
 
-  if (hintT > 0 && L.hint) {
-    ctx.globalAlpha = Math.min(1, hintT);
+  // Painel permanente com objetivo e instruções
+  rr(90, 52, VW - 180, 58, 'rgba(5,5,20,0.88)');
 
-    rr(VW / 2 - 330, 52, 660, 30, 'rgba(5,5,20,0.7)');
-
-    txt(L.hint, VW / 2, 73, 15, '#dde');
-
-    ctx.globalAlpha = 1;
-  }
+  txt(guide[0], VW / 2, 76, 17, '#66eeff');
+  txt(guide[1], VW / 2, 98, 13, '#eee');
 
   rr(BTN.pause.x, BTN.pause.y,
     BTN.pause.w, BTN.pause.h, 'rgba(40,40,80,0.6)');
@@ -642,7 +664,6 @@ function render() {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Uma única escala para todo o jogo e menus.
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 
   setItems([]);
@@ -818,7 +839,6 @@ function render() {
       quitMenu, false);
   }
 
-  // Repor a transformação original.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
