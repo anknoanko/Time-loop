@@ -21,7 +21,13 @@ function init() {
   var cam = new T.OrthographicCamera(0, W, H, 0, 1, 3000); cam.position.z = 1000;
   var k = parseInt(T.REVISION, 10) >= 155 ? Math.PI : 1;
   scene.add(new T.AmbientLight(0xaabbff, 0.55 * k));
-  var sun = new T.DirectionalLight(0xffffff, 0.75 * k); sun.position.set(0.3, 0.8, 0.6); scene.add(sun);
+  var sun = new T.DirectionalLight(0xffffff, 0.75 * k); sun.position.set(230, 850, 650); sun.target.position.set(480, 272, 0); scene.add(sun, sun.target);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.002;
+  var sc = sun.shadow.camera; sc.left = sc.bottom = -700; sc.right = sc.top = 700; sc.far = 2500; sc.updateProjectionMatrix();
+  var wall = new T.Mesh(new T.PlaneGeometry(W, H), new T.ShadowMaterial({ opacity: 0.4 }));
+  wall.position.set(W / 2, H / 2, -60); wall.receiveShadow = true; scene.add(wall);
+  var rim = new T.DirectionalLight(0xff66cc, 0.35 * k); rim.position.set(1, -0.2, 0.3); scene.add(rim);
 
   function canvasTex(w, h, draw) {
     var c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -49,14 +55,33 @@ function init() {
     var p = x.createRadialGradient(735, 155, 5, 770, 190, 90);
     p.addColorStop(0, '#9fe3ff'); p.addColorStop(0.5, '#3d64c4'); p.addColorStop(1, '#101842');
     x.fillStyle = p; x.beginPath(); x.arc(770, 190, 82, 0, 6.29); x.fill();
+    x.save(); x.clip();
+    for (var n = 0; n < 130; n++) {
+      var px = 688 + (n * 73) % 164, py = 108 + (n * 41) % 164;
+      x.fillStyle = n % 3 ? 'rgba(20,40,100,.16)' : 'rgba(210,240,255,.12)';
+      x.beginPath(); x.ellipse(px, py, 5 + n % 23, 2 + n % 6, -0.3, 0, 6.29); x.fill();
+    }
+    radial(x, 825, 235, 120, 'rgba(3,5,20,.9)', 'rgba(3,5,20,0)');
+    x.restore();
   });
 
+  var metalTex = canvasTex(128, 128, function (x) {
+    x.fillStyle = '#d0d4da'; x.fillRect(0, 0, 128, 128);
+    for (var i = 0; i < 900; i++) {
+      x.fillStyle = i % 2 ? 'rgba(255,255,255,.18)' : 'rgba(20,25,40,.16)';
+      x.fillRect((i * 53.7) % 128, (i * 31.3) % 128, 1 + (i % 13), 1);
+    }
+    for (var j = 0; j < 14; j++) radial(x, (j * 47) % 128, (j * 79) % 128, 8 + j % 9, 'rgba(30,20,20,.22)', 'rgba(30,20,20,0)');
+    x.strokeStyle = 'rgba(10,15,30,.55)'; x.lineWidth = 5; x.strokeRect(2, 2, 124, 124);
+    x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; x.strokeRect(7, 7, 114, 114);
+    [14, 114].forEach(function (a) { [14, 114].forEach(function (b) { radial(x, a, b, 5, '#fff', '#555c6c'); }); });
+  });
   var glowTex = canvasTex(64, 64, function (x) { radial(x, 32, 32, 32, 'rgba(255,255,255,1)', 'rgba(255,255,255,0)'); });
   var mats = {};
   function mat(col, glow, op) {
     var key = col + '_' + glow + '_' + op;
-    return mats[key] || (mats[key] = new T.MeshLambertMaterial({
-      color: col, emissive: glow ? col : 0, emissiveIntensity: glow || 0,
+    return mats[key] || (mats[key] = new T.MeshStandardMaterial({
+      color: col, metalness: 0.25, roughness: 0.48, map: glow ? null : metalTex, bumpMap: glow ? null : metalTex, bumpScale: 0.8, emissive: glow ? col : 0, emissiveIntensity: glow || 0,
       transparent: op < 1, opacity: op === undefined ? 1 : op, depthWrite: !(op < 1) }));
   }
   var world = new T.Group();
@@ -65,7 +90,7 @@ function init() {
   scene.add(world);
 
   function mesh(parent, geo, m, x, y, z) {
-    var o = new T.Mesh(geo, m); o.position.set(x, y, z || 0); parent.add(o); return o;
+    var o = new T.Mesh(geo, m); o.position.set(x, y, z || 0); o.castShadow = !m.transparent; o.receiveShadow = true; parent.add(o); return o;
   }
   /* x, y = canto superior esquerdo em coordenadas do jogo; a face fica em "front" */
   function box(parent, x, y, w, h, d, col, glow, front, op) {
