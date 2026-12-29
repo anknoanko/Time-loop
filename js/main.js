@@ -350,30 +350,57 @@ function drawPlate(p){var c=p.pressed?'#8df0ce':'#d99b76';ctx.save();ctx.shadowC
 function drawSwitch(s){var on=game.groups&&game.groups[s.g]>0,c=on?'#8df0ce':'#d58d76';round(s.x,s.y,s.w,s.h,6,'#28263b');outline(s.x,s.y,s.w,s.h,6,'#d4a18a',2);round(s.x+5,s.y+5,s.w-10,s.h-10,4,on?'#27594f':'#493344');ctx.save();ctx.shadowColor=c;ctx.shadowBlur=18;circle(s.x+s.w/2,s.y+s.h/2,Math.min(s.w,s.h)*.23,c);ctx.restore();circle(s.x+s.w/2-2,s.y+s.h/2-2,2,'#fff4df');}
 function drawLaser(lz){
   var off=game.groups&&game.groups[lz.g]>0;
-  var cy=lz.y+lz.h/2, pulse=.72+.28*Math.sin(time*18);
-  function emitter(x){
-    ctx.save();ctx.shadowColor=off?'#68eacb':'#ff536d';ctx.shadowBlur=off?5:12;
-    round(x-10,cy-12,20,24,5,gradient(x-10,cy-12,20,24,[[0,'#a9bfd2'],[.35,'#526b88'],[1,'#172a43']]));
-    outline(x-10,cy-12,20,24,5,'#c2e7f7',1);
-    round(x-6,cy-7,12,14,4,'#101d33');
-    circle(x,cy,4,off?'#4cba9e':'#ff405f');
-    ctx.shadowBlur=off?4:18;circle(x,cy,2,off?'#c5fff0':'#fff0f4');
-    line(x-6,cy-10,x+6,cy-10,'rgba(255,255,255,.65)',1);
-    ctx.restore();
-  }
-  emitter(lz.x);emitter(lz.x+lz.w);
+  var vertical=lz.h>lz.w;
+  var pulse=.72+.28*Math.sin(time*18);
+  var col=off?'#68eacb':'#ff315d';
+  // A área desenhada é exatamente a área usada pelo motor para a colisão.
+  // Assim, não há feixes invisíveis nem uma linha visual que esconda uma barreira maior.
+  ctx.save();
   if(!off){
-    ctx.save();ctx.globalAlpha=.22*pulse;ctx.shadowColor='#ff315d';ctx.shadowBlur=24;
-    rect(lz.x+7,cy-7,lz.w-14,14,'#ff315d');ctx.restore();
-    ctx.save();ctx.shadowColor='#ff315d';ctx.shadowBlur=15;
-    rect(lz.x+7,cy-2,lz.w-14,4,'#ff426a');
-    rect(lz.x+7,cy-1,lz.w-14,2,'#fff5fb');ctx.restore();
-    ctx.save();ctx.globalAlpha=.65;
-    for(var i=0;i<5;i++){var xx=lz.x+12+((time*90+i*37)%(Math.max(1,lz.w-24)));circle(xx,cy+Math.sin(time*20+i)*2,1.1,'#fff');}
-    ctx.restore();
+    ctx.globalAlpha=.22*pulse;
+    ctx.shadowColor=col;ctx.shadowBlur=vertical?18:22;
+    round(lz.x,lz.y,lz.w,lz.h,vertical?5:7,'#ff315d');
+    ctx.globalAlpha=.42;
+    outline(lz.x+.5,lz.y+.5,Math.max(1,lz.w-1),Math.max(1,lz.h-1),vertical?5:7,'#ff5574',1.5);
+    ctx.globalAlpha=.8;
+    if(vertical){
+      // Campo vertical: núcleo luminoso no centro e marcas transversais visíveis.
+      rect(lz.x+lz.w*.42,lz.y+5,Math.max(2,lz.w*.16),Math.max(1,lz.h-10),'#ff5574');
+      rect(lz.x+lz.w*.46,lz.y+5,Math.max(1,lz.w*.07),Math.max(1,lz.h-10),'#fff1f5');
+      for(var yy=lz.y+18;yy<lz.y+lz.h-8;yy+=34){
+        rect(lz.x+3,yy,Math.max(1,lz.w-6),2,'rgba(255,220,230,.65)');
+      }
+      for(var i=0;i<5;i++){
+        var py=lz.y+((time*85+i*(lz.h/5))%Math.max(1,lz.h-8));
+        circle(lz.x+lz.w/2,py,2,'#fff');
+      }
+    }else{
+      rect(lz.x+5,lz.y+lz.h*.35,Math.max(1,lz.w-10),Math.max(2,lz.h*.3),'#ff5574');
+      rect(lz.x+5,lz.y+lz.h*.46,Math.max(1,lz.w-10),Math.max(1,lz.h*.08),'#fff1f5');
+      for(var xx=lz.x+18;xx<lz.x+lz.w-8;xx+=34)rect(xx,lz.y+3,2,Math.max(1,lz.h-6),'rgba(255,220,230,.65)');
+      for(var j=0;j<5;j++){
+        var px=lz.x+((time*85+j*(lz.w/5))%Math.max(1,lz.w-8));
+        circle(px,lz.y+lz.h/2,2,'#fff');
+      }
+    }
   }else{
-    ctx.save();ctx.globalAlpha=.12;rect(lz.x+7,cy-1,lz.w-14,2,'#78f5d6');ctx.restore();
+    ctx.globalAlpha=.12;round(lz.x,lz.y,lz.w,lz.h,vertical?5:7,'#68eacb');
+    ctx.globalAlpha=.55;outline(lz.x+.5,lz.y+.5,Math.max(1,lz.w-1),Math.max(1,lz.h-1),vertical?5:7,'#78f5d6',1.5);
+    if(vertical)rect(lz.x+lz.w*.46,lz.y+5,Math.max(1,lz.w*.08),Math.max(1,lz.h-10),'#78f5d6');
+    else rect(lz.x+5,lz.y+lz.h*.46,Math.max(1,lz.w-10),Math.max(1,lz.h*.08),'#78f5d6');
   }
+  // Emissores nas extremidades reais do campo, não no centro de uma linha imaginária.
+  function emitter(cx,cy){
+    ctx.save();ctx.shadowColor=col;ctx.shadowBlur=off?4:12;
+    round(cx-9,cy-9,18,18,5,gradient(cx-9,cy-9,18,18,[[0,'#a9bfd2'],[.35,'#526b88'],[1,'#172a43']]));
+    outline(cx-9,cy-9,18,18,5,'#c2e7f7',1);
+    circle(cx,cy,4,off?'#4cba9e':'#ff405f');
+    circle(cx,cy,2,off?'#c5fff0':'#fff0f4');
+    ctx.restore();
+  }
+  if(vertical){emitter(lz.x+lz.w/2,lz.y+8);emitter(lz.x+lz.w/2,lz.y+lz.h-8);}
+  else{emitter(lz.x+8,lz.y+lz.h/2);emitter(lz.x+lz.w-8,lz.y+lz.h/2);}
+  ctx.restore();
 }
 
 /* EXPLORADOR: ARMADURA MODULAR */
