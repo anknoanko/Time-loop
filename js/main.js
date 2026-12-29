@@ -19,16 +19,19 @@ if(!canvas){document.body.innerHTML='<div style="color:white;padding:25px">TIME 
 var ctx=canvas.getContext('2d');
 var touchDevice=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0);
 var touchBar=null;
-var DPR=Math.min(window.devicePixelRatio||1,2), SCALE=1;
+var DPR=Math.min(window.devicePixelRatio||1,2), SCALEX=1, SCALEY=1;
 canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 function resize(){
-  /* Reserva uma faixa inferior para os controlos táteis, sem tapar o cenário. */
+  /* Preenche toda a largura disponível e mantém a altura completa do cenário.
+     A escala horizontal adapta-se ligeiramente ao ecrã, sem cortar plataformas,
+     menus ou elementos nas extremidades. */
   var barH=(touchDevice?104:0), availableH=Math.max(180,window.innerHeight-barH);
-  var s=Math.min(window.innerWidth/VW,availableH/VH);
-  canvas.style.position='absolute';canvas.style.left='50%';canvas.style.transform='translateX(-50%)';
-  canvas.style.top=Math.max(0,(availableH-VH*s)/2)+'px';
-  canvas.style.width=(VW*s)+'px';canvas.style.height=(VH*s)+'px';
-  canvas.width=Math.round(VW*s*DPR);canvas.height=Math.round(VH*s*DPR);SCALE=s*DPR;
+  var screenW=Math.max(1,window.innerWidth), screenH=availableH;
+  canvas.style.position='absolute';canvas.style.left='0';canvas.style.transform='none';
+  canvas.style.top='0';
+  canvas.style.width=screenW+'px';canvas.style.height=screenH+'px';
+  canvas.width=Math.round(screenW*DPR);canvas.height=Math.round(screenH*DPR);
+  SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
 }
 window.addEventListener('resize',resize);resize();
 function point(e){var r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*VW,y:(e.clientY-r.top)/r.height*VH};}
@@ -601,7 +604,7 @@ function drawLogo(){
 function button(label,x,y,w,h,fn,disabled){round(x+3,y+5,w,h,12,'rgba(0,0,0,.4)');ctx.save();if(!disabled){ctx.shadowColor='#d99a78';ctx.shadowBlur=15;}round(x,y,w,h,12,gradient(x,y,w,h,disabled?[[0,'#403747'],[1,'#211e30']]:[[0,'#76545f'],[.22,'#4e3a50'],[1,'#29263c']]));ctx.restore();outline(x+.5,y+.5,w-1,h-1,12,disabled?'#625363':'#e2a47f',1.4);rect(x+12,y+5,w-24,2,disabled?'#625363':'#f1c09a');rect(x+10,12+y,2,h-24,disabled?'#625363':'#8fdac4');text(label,x+w/2,y+h/2+7,16,disabled?'#928494':'#fff0dc');if(!disabled)menuItems.push({x:x,y:y,w:w,h:h,fn:fn});}
 function heading(t,sub){text(t,VW/2,78,30,'#fff0dc');glow(VW/2-120,91,240,2,'#d99a78',10);if(sub)text(sub,VW/2,116,11,'#c9a99f');}
 function render(){
-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(SCALE,0,0,SCALE,0,0);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(SCALEX,0,0,SCALEY,0,0);
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   setItems([]);
   if(state==='play'||state==='pause'||state==='win')drawLevel();
