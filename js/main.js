@@ -25,7 +25,7 @@ function resize(){
   /* Preenche toda a largura disponível e mantém a altura completa do cenário.
      A escala horizontal adapta-se ligeiramente ao ecrã, sem cortar plataformas,
      menus ou elementos nas extremidades. */
-  var barH=(touchDevice?104:0), availableH=Math.max(180,window.innerHeight-barH);
+  var barH=(touchDevice?88:0), availableH=Math.max(180,window.innerHeight-barH);
   var screenW=Math.max(1,window.innerWidth), screenH=availableH;
   canvas.style.position='absolute';canvas.style.left='0';canvas.style.transform='none';
   canvas.style.top='0';
@@ -82,10 +82,10 @@ function makeTouchBar(){
   touchBar.id='time-loop-touchbar';
 
   touchBar.style.cssText=
-    'position:fixed;left:0;right:0;bottom:0;height:96px;' +
-    'padding:7px 16px calc(7px + env(safe-area-inset-bottom));' +
+    'position:fixed;left:0;right:0;bottom:0;height:88px;' +
+    'padding:5px 12px calc(5px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:space-between;gap:12px;' +
+    'justify-content:space-between;gap:8px;' +
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
     'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
@@ -108,12 +108,12 @@ function makeTouchBar(){
     b.setAttribute('aria-label',control);
 
     b.style.cssText=
-      'height:68px;' +
-      (wide?'min-width:76px;':'flex:1;max-width:112px;') +
+      'height:56px;' +
+      (wide?'min-width:66px;':'flex:1;max-width:100px;') +
       'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';' +
-      'border-radius:18px;' +
+      'border-radius:15px;' +
       'background:linear-gradient(145deg,#344565,#171f38);' +
-      'color:#fff2df;font:bold 27px monospace;' +
+      'color:#fff2df;font:bold 23px monospace;' +
       'box-shadow:0 3px 0 #090f20,inset 0 1px 5px rgba(255,255,255,.16);' +
       'touch-action:none;user-select:none;-webkit-user-select:none;' +
       '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;' +
