@@ -1,5 +1,7 @@
 
-/* TIME LOOP - STYLE MOBILE FULL WIDTH */
+/* TIME LOOP - STYLE.CSS
+   Layout responsivo sem deformar o canvas.
+*/
 
 html, body {
   margin: 0;
@@ -25,19 +27,18 @@ html, body {
   -webkit-user-drag: none;
 }
 
-/* Jogo ocupa toda a largura disponível */
+/* Canvas: o tamanho é calculado pelo main.js */
 #game {
   display: block;
-  width: 100vw !important;
-  max-width: 100vw !important;
-  height: auto !important;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
+  max-width: 100%;
+  max-height: 100%;
   image-rendering: pixelated;
   touch-action: none;
 }
 
-/* Controlos */
+/* Proteção dos controlos */
 button,
 [role="button"],
 .control,
@@ -54,41 +55,28 @@ button,
   outline: none;
 }
 
-/* Barra de controlos do TIME LOOP */
+/* Barra de controlos */
 #time-loop-touchbar {
   gap: 7px !important;
   padding: 5px 8px !important;
 }
 
-/* Botões mais pequenos */
+/* Botões mais compactos */
 #time-loop-touchbar button {
   width: 46px !important;
   height: 46px !important;
   min-width: 46px !important;
   min-height: 46px !important;
+  padding: 0 !important;
   font-size: 19px !important;
   border-radius: 12px !important;
-  padding: 0 !important;
 }
 
-/* Ícones dos controlos */
-button img,
-[role="button"] img,
-.control img,
-.controls img {
-  pointer-events: none;
-  -webkit-user-drag: none;
-}
-
-/* Ecrãs horizontais */
+/* Ecrã horizontal */
 @media (orientation: landscape) {
-  #game {
-    width: 100vw !important;
-    max-width: 100vw !important;
-  }
-
   #time-loop-touchbar {
-    padding: 3px 8px !important;
+    gap: 6px !important;
+    padding: 3px 6px !important;
   }
 
   #time-loop-touchbar button {
@@ -98,4 +86,13 @@ button img,
     min-height: 42px !important;
     font-size: 17px !important;
   }
+}
+
+/* Evita arrastar imagens dos botões */
+button img,
+[role="button"] img,
+.control img,
+.controls img {
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
