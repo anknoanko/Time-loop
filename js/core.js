@@ -58,10 +58,10 @@
       L.lasers.push({ x: tpx(l.c) + 2, y: tpy(l.r) + 6, w: l.w * TILE - 4, h: (l.h || 1) * TILE - 12, g: l.g || 0 });
     });
     (def.plates || []).forEach(function (p) {
-      L.plates.push({ x: tpx(p.c) + 2, y: tpy(p.r) + 24, w: 28, h: 8, g: p.g || 0, echoOnly: !!p.echoOnly });
+      L.plates.push({ x: tpx(p.c) + 2, y: tpy(p.r) + 24, w: 28, h: 8, g: p.g || 0 });
     });
     (def.switches || []).forEach(function (s) {
-      L.switches.push({ x: tpx(s.c) + 4, y: tpy(s.r) + 4, w: 24, h: 28, g: s.g || 0, time: s.time || 3.0, echoOnly: !!s.echoOnly });
+      L.switches.push({ x: tpx(s.c) + 4, y: tpy(s.r) + 4, w: 24, h: 28, g: s.g || 0, time: s.time || 3.0 });
     });
     (def.movers || []).forEach(function (m) {
       L.movers.push(mkMover(tpx(m.c), tpy(m.r), m.w * TILE, m.h * TILE, tpx(m.c2), tpy(m.r2), m.speed));
@@ -307,7 +307,7 @@
     physicsMove(g, g.player, pin);
     g.rec.push(pack(input));
 
-    // Placas e interruptores: qualquer entidade viva pode ativá-los.
+    // Placas e interruptores: jogador e sombras podem ativá-los.
     var ents = [g.player];
     for (i = 0; i < g.ghosts.length; i++) ents.push(g.ghosts[i].ent);
     var pressed = {};
@@ -315,7 +315,6 @@
     for (i = 0; i < lvl.plates.length; i++) {
       var p = lvl.plates[i];
       for (var j = 0; j < ents.length; j++) {
-        if (p.echoOnly && j === 0) continue; // esta placa só aceita ecos
         if (rectsOverlap(ents[j], p)) {
           pressed[p.g] = true;
           break;
@@ -327,7 +326,6 @@
     for (i = 0; i < lvl.switches.length; i++) {
       var s = lvl.switches[i];
       for (j = 0; j < ents.length; j++) {
-        if (s.echoOnly && j === 0) continue; // este interruptor só aceita ecos
         if (rectsOverlap(ents[j], s)) g.groups[s.g] = Math.round(s.time * 60);
       }
     }
