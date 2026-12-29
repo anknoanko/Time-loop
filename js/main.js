@@ -68,20 +68,112 @@ var BTN={left:{x:20,y:VH-120,w:90,h:90},right:{x:125,y:VH-120,w:90,h:90},jump:{x
 /* Controlos táteis fora do canvas: a área de jogo fica sempre desimpedida. */
 function makeTouchBar(){
   if(!touchDevice)return;
-  touchBar=document.createElement('div');touchBar.id='time-loop-touchbar';
-  touchBar.style.cssText='position:fixed;left:0;right:0;bottom:0;height:96px;padding:7px 16px calc(7px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));border-top:2px solid #42cfea;z-index:9999;touch-action:none;user-select:none;-webkit-user-select:none;';
+
+  touchBar=document.createElement('div');
+  touchBar.id='time-loop-touchbar';
+
+  touchBar.style.cssText=
+    'position:fixed;left:0;right:0;bottom:0;height:96px;' +
+    'padding:7px 16px calc(7px + env(safe-area-inset-bottom));' +
+    'box-sizing:border-box;display:flex;align-items:center;' +
+    'justify-content:space-between;gap:12px;' +
+    'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
+    'border-top:2px solid #42cfea;z-index:9999;' +
+    'touch-action:none;user-select:none;-webkit-user-select:none;' +
+    '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;';
+
+  touchBar.addEventListener('contextmenu',function(e){
+    e.preventDefault();
+    e.stopPropagation();
+  },true);
+
+  touchBar.addEventListener('selectstart',function(e){
+    e.preventDefault();
+    e.stopPropagation();
+  },true);
+
   function add(label,control,wide){
-    var b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',control);
-    b.style.cssText='height:68px;'+(wide?'min-width:76px;':'flex:1;max-width:112px;')+'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';border-radius:18px;background:linear-gradient(145deg,#344565,#171f38);color:#fff2df;font: bold 27px monospace;box-shadow:0 3px 0 #090f20, inset 0 1px 5px rgba(255,255,255,.16);touch-action:none;';
-    b.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch(err){}if(control==='rst'){restart();return;}if(control==='jump'&&!held.jump)jumpEdge=true;held[control]=true;});
-    function up(e){e.preventDefault();e.stopPropagation();if(control!=='rst')held[control]=false;}
-    b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+    var b=document.createElement('button');
+    b.type='button';
+    b.textContent=label;
+    b.setAttribute('aria-label',control);
+
+    b.style.cssText=
+      'height:68px;' +
+      (wide?'min-width:76px;':'flex:1;max-width:112px;') +
+      'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';' +
+      'border-radius:18px;' +
+      'background:linear-gradient(145deg,#344565,#171f38);' +
+      'color:#fff2df;font:bold 27px monospace;' +
+      'box-shadow:0 3px 0 #090f20,inset 0 1px 5px rgba(255,255,255,.16);' +
+      'touch-action:none;user-select:none;-webkit-user-select:none;' +
+      '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;' +
+      'outline:none;';
+
+    b.addEventListener('contextmenu',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+    },true);
+
+    b.addEventListener('selectstart',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+    },true);
+
+    b.addEventListener('pointerdown',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+
+      try{b.setPointerCapture(e.pointerId);}catch(err){}
+
+      if(control==='rst'){
+        restart();
+        return;
+      }
+
+      if(control==='jump'&&!held.jump)jumpEdge=true;
+      held[control]=true;
+    });
+
+    function up(e){
+      e.preventDefault();
+      e.stopPropagation();
+      if(control!=='rst')held[control]=false;
+    }
+
+    b.addEventListener('pointerup',up);
+    b.addEventListener('pointercancel',up);
+    b.addEventListener('lostpointercapture',up);
+
     touchBar.appendChild(b);
   }
-  add('◀','left',false);add('▶','right',false);add('↻','rst',true);add('↑','jump',false);
+
+  add('◀','left',false);
+  add('▶','right',false);
+  add('↻','rst',true);
+  add('↑','jump',false);
+
   document.body.appendChild(touchBar);
 }
+
 makeTouchBar();
+
+document.addEventListener('contextmenu',function(e){
+  var target=e.target;
+  if(target&&target.closest&&target.closest('#time-loop-touchbar')){
+    e.preventDefault();
+    e.stopPropagation();
+  }
+},true);
+
+document.addEventListener('selectstart',function(e){
+  var target=e.target;
+  if(target&&target.closest&&target.closest('#time-loop-touchbar')){
+    e.preventDefault();
+    e.stopPropagation();
+  }
+},true);
+
 function hit(b,p){return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;}
 function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;}
 window.addEventListener('blur',releaseAll);
@@ -170,7 +262,6 @@ function drawStars(){
 
 /* AMBIENTE: ESTAÇÃO ORBITAL */
 function drawDistantCity(){
-  // Planetas em diferentes planos de profundidade.
   function planet(x,y,r,base,light,ring,phase){
     ctx.save();ctx.translate(x,y);ctx.rotate(phase);
     ctx.globalAlpha=.92;ctx.shadowColor=light;ctx.shadowBlur=24;
@@ -186,10 +277,8 @@ function drawDistantCity(){
   planet(770,195,112,'#284d9c','#7ddcff','#c4a5ff',-.16+Math.sin(time*.12)*.025);
   planet(190,365,58,'#6a347d','#f39bff',null,time*.025);
   planet(500,85,27,'#287d83','#7bffe1','#7bdcff',time*.04);
-  // Pequena lua a orbitar o planeta principal.
   var mx=770+Math.cos(time*.22)*165,my=195+Math.sin(time*.22)*62;
   circle(mx,my,10,'#b7c5df');circle(mx-3,my-3,3,'#e5edff');circle(mx+4,my+3,2,'#7788a9');
-  // Asteroides irregulares em movimento lento.
   for(var i=0;i<15;i++){
     var a=time*(.035+(i%4)*.009)+i*2.4,rr=175+(i%5)*27;
     var x=VW*.52+Math.cos(a)*rr,y=VH*.47+Math.sin(a*.83)*rr*.42;
@@ -200,20 +289,17 @@ function drawDistantCity(){
     ctx.globalAlpha=.25;line(-z*.4,-z*.3,z*.45,z*.25,'#d7e5ff',.8);ctx.restore();
   }
 }
-function drawCeiling(){ /* espaço aberto: sem teto */ }
+function drawCeiling(){ }
 function drawFloorGrid(){
-  // Nebulosidade subtil na zona inferior, sem parecer uma sala fechada.
   var fog=ctx.createLinearGradient(0,VH*.72,0,VH);fog.addColorStop(0,'rgba(9,24,58,0)');fog.addColorStop(1,'rgba(24,61,112,.18)');rect(0,VH*.72,VW,VH*.28,fog);
 }
-function drawSideMachinery(){ /* horizonte espacial sem paredes */ }
+function drawSideMachinery(){ }
 function drawBackdrop(){
   rect(0,0,VW,VH,gradient(0,0,VW,VH,[[0,'#030615'],[.42,'#080d27'],[.76,'#11153b'],[1,'#050a1c']]));
-  // Nebulosas coloridas em camadas.
   var n=ctx.createRadialGradient(VW*.55,VH*.42,4,VW*.55,VH*.42,470);
   n.addColorStop(0,'rgba(60,90,190,.25)');n.addColorStop(.42,'rgba(117,45,165,.16)');n.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=n;ctx.fillRect(0,0,VW,VH);
   var n2=ctx.createRadialGradient(VW*.12,VH*.78,3,VW*.12,VH*.78,260);n2.addColorStop(0,'rgba(34,176,190,.14)');n2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=n2;ctx.fillRect(0,0,VW,VH);
   drawStars();drawDistantCity();drawFloorGrid();
-  // Poeira cósmica em primeiro plano.
   ctx.save();ctx.globalAlpha=.22;for(var i=0;i<9;i++){var x=(i*127+time*8)%VW,y=(i*71+Math.sin(time*.4+i)*25)%VH;circle(x,y,1.1,'#b9edff');}ctx.restore();
   drawParticles();
   var vign=ctx.createRadialGradient(VW/2,VH/2,170,VW/2,VH/2,690);vign.addColorStop(0,'rgba(0,0,0,0)');vign.addColorStop(1,'rgba(0,0,10,.5)');ctx.fillStyle=vign;ctx.fillRect(0,0,VW,VH);
@@ -221,11 +307,9 @@ function drawBackdrop(){
 
 /* PEÇAS DO CENÁRIO */
 function drawTile(x,y){
-  // Painel modular de uma plataforma orbital: metal, juntas e luzes de serviço.
   rect(x,y,TILE,TILE,gradient(x,y,TILE,TILE,[[0,'#8299b8'],[.12,'#405a7d'],[.55,'#263b5c'],[1,'#101d35']]));
   rect(x,y,TILE,3,'#b8eaff');rect(x+2,y+4,TILE-4,1,'rgba(255,255,255,.32)');
   outline(x+3.5,y+6,TILE-7,TILE-11,3,'rgba(155,205,238,.48)',1);
-  // Chapas sobrepostas e nervuras estruturais.
   rect(x+5,y+10,9,3,'#637f9f');rect(x+17,y+10,10,3,'#526e91');
   rect(x+6,y+17,20,2,'#172b48');rect(x+7,y+20,18,1,'rgba(174,222,255,.35)');
   for(var j=0;j<3;j++){rect(x+7+j*7,y+24,4,2,j===1?'#55e8ef':'#397da7');}
@@ -234,20 +318,16 @@ function drawTile(x,y){
 }
 function drawPlatform(o){
   ctx.save();
-  // Sombra e corpo espesso em metal escovado.
   round(o.x+2,o.y+7,o.w,o.h+2,4,'rgba(0,0,0,.58)');
   round(o.x,o.y+2,o.w,o.h,4,gradient(o.x,o.y,o.w,o.h+4,[[0,'#9bb6d2'],[.16,'#526f91'],[.52,'#304966'],[1,'#14263e']]));
-  // Borda superior clara e faixa frontal segmentada.
   round(o.x,o.y,o.w,5,3,'#b8eaff');rect(o.x+3,o.y+2,o.w-6,1,'#f1fcff');
   rect(o.x+2,o.y+7,o.w-4,2,'#203c5a');rect(o.x+3,o.y+o.h-4,o.w-6,2,'#0b172b');
   for(var xx=o.x+9;xx<o.x+o.w-7;xx+=24){
-    // Reforços, parafusos e pequenas janelas de energia.
     rect(xx,o.y+9,13,Math.max(3,o.h-12),'#3c5a78');
     rect(xx+2,o.y+10,9,2,'#7898b8');
     circle(xx+3,o.y+o.h-3,1.3,'#b9efff');circle(xx+10,o.y+o.h-3,1.3,'#b9efff');
     rect(xx+4,o.y+5,5,1,'#d7faff');
   }
-  // Pequenos módulos luminosos sob a plataforma.
   ctx.shadowColor='#45e8ff';ctx.shadowBlur=10;
   for(xx=o.x+12;xx<o.x+o.w-8;xx+=32)rect(xx,o.y+o.h,10,2,'#42ddec');
   ctx.restore();
@@ -264,7 +344,6 @@ function drawSwitch(s){var on=game.groups&&game.groups[s.g]>0,c=on?'#8df0ce':'#d
 function drawLaser(lz){
   var off=game.groups&&game.groups[lz.g]>0;
   var cy=lz.y+lz.h/2, pulse=.72+.28*Math.sin(time*18);
-  // Emissores metálicos com base, aro de contenção e lente central.
   function emitter(x){
     ctx.save();ctx.shadowColor=off?'#68eacb':'#ff536d';ctx.shadowBlur=off?5:12;
     round(x-10,cy-12,20,24,5,gradient(x-10,cy-12,20,24,[[0,'#a9bfd2'],[.35,'#526b88'],[1,'#172a43']]));
@@ -282,7 +361,6 @@ function drawLaser(lz){
     ctx.save();ctx.shadowColor='#ff315d';ctx.shadowBlur=15;
     rect(lz.x+7,cy-2,lz.w-14,4,'#ff426a');
     rect(lz.x+7,cy-1,lz.w-14,2,'#fff5fb');ctx.restore();
-    // Pequenas descargas elétricas ao longo do feixe.
     ctx.save();ctx.globalAlpha=.65;
     for(var i=0;i<5;i++){var xx=lz.x+12+((time*90+i*37)%(Math.max(1,lz.w-24)));circle(xx,cy+Math.sin(time*20+i)*2,1.1,'#fff');}
     ctx.restore();
@@ -300,11 +378,9 @@ function drawFigure(e,alpha,isPlayer){
   ctx.save();ctx.globalAlpha=alpha;ctx.translate(e.x+w/2,e.y+h/2);ctx.scale(facing,1);ctx.scale(1.28,1.28);ctx.translate(-w/2,-h/2+bob);
   if(ground){ctx.globalAlpha*=.35;ellipse(w/2,h+2,w*.8,3,'#000');ctx.globalAlpha=alpha;}
   if(isPlayer){ctx.save();ctx.globalAlpha*=.2;ctx.shadowColor='#69dfff';ctx.shadowBlur=22;ellipse(w/2,h*.45,17,20,'#4fcfff');ctx.restore();}
-  // Jet pack duplo, maior e claramente visível atrás do astronauta.
   round(-7,7,9,18,3,'#dcecff');outline(-7,7,9,18,3,'#729ac8',1);
   round(-6,9,7,6,2,'#557db0');round(-6,17,7,6,2,'#41618e');
   rect(-5,10,5,2,'#a8f4ff');circle(-2.5,20,1.4,'#e9fbff');
-  // Dois propulsores com chamas animadas durante o voo.
   for(var jet=0;jet<2;jet++){
     var jy=thrust?24+jet*5:23+jet*5;
     round(-5,jy,5,5,2,'#263d67');
@@ -313,33 +389,26 @@ function drawFigure(e,alpha,isPlayer){
       ctx.beginPath();ctx.moveTo(-4,jy+4);ctx.lineTo(-3,jy+7+Math.sin(time*35+jet)*1.3);ctx.lineTo(-2,jy+4);ctx.closePath();ctx.fillStyle='#fff4c4';ctx.fill();ctx.restore();
     } else {glow(-4,jy+4,3,1,'#64dfff',5);}
   }
-  // Pernas curtas, botas e joelheiras.
   var leg=ground?walk:0;
   round(3+leg,h-13,7,9,2,'#e7f2ff');round(w-10-leg,h-13,7,9,2,'#e7f2ff');
   outline(3+leg,h-13,7,9,2,'#7898c2',.8);outline(w-10-leg,h-13,7,9,2,'#7898c2',.8);
   round(1+leg,h-5,10,5,2,'#41628f');round(w-11-leg,h-5,10,5,2,'#41628f');
   rect(3+leg,h-3,6,1,'#9eeeff');rect(w-9-leg,h-3,6,1,'#9eeeff');
-  // Fato branco arredondado, com detalhes turquesa e laranja.
   round(2,h-18,w-4,6,3,'#24416d');round(1,8,w-2,h-18,6,gradient(0,8,w,h-18,[[0,'#ffffff'],[.45,'#d9eaff'],[1,'#789ac8']]));
   outline(1.5,8,w-3,h-18,5,'#ffffff',1);
   round(-1,11,6,8,3,'#d7e8ff');round(w-5,11,6,8,3,'#d7e8ff');
-  // Braços e luvas.
   var swing=moving&&ground?Math.sin(time*15+Math.PI)*2:0;
   round(-1,16+swing,5,8,2,'#e4efff');round(w-4,16-swing,5,8,2,'#e4efff');
   round(-1,23+swing,5,4,2,'#4e78aa');round(w-4,23-swing,5,4,2,'#4e78aa');
-  // Painel de controlo no peito.
   round(5,13,w-10,8,3,'#24416b');outline(5,13,w-10,8,3,'#82c9f3',.8);
   circle(w/2,17,2.7,'#65ffe5');circle(w/2,17,1,'#fff');
   rect(6,14,2,1,'#ffb85c');rect(w-8,19,2,1,'#ffb85c');
-  // Capacete grande estilo mascote espacial, com viseira azul-esverdeada.
   ctx.save();ctx.shadowColor=isPlayer?'#79eaff':'#9bdcff';ctx.shadowBlur=isPlayer?12:5;
   round(-1,-6,w+2,19,8,gradient(0,-6,w,19,[[0,'#ffffff'],[.35,'#e6f4ff'],[.78,'#a9c8ec'],[1,'#5876a7']]));ctx.restore();
   outline(-.5,-5.5,w+1,18,8,'#ffffff',1.2);
   round(2,-1,w-4,10,5,gradient(2,-1,w-4,10,[[0,'#8effe9'],[.28,'#287caa'],[.72,'#123b70'],[1,'#071b3d']]));
   ctx.save();ctx.globalAlpha=.8;line(5,1,10,0,'#e5ffff',1.4);line(7,3,12,2,'#8af9ff',.8);ctx.restore();
-  // Aro lateral, antena e emblema do capacete.
   outline(-1,-5,w+2,19,8,'#79b9e8',1);circle(w-1,5,2,'#ffb65c');line(w-4,-4,w-1,-9,'#bdeeff',1.2);circle(w-1,-9,1.7,'#70ffe8');
-  // Pequenas luzes de navegação.
   circle(2,12,1.4,'#ffb45c');circle(w-2,12,1.4,'#62ffe8');
   ctx.restore();
 }
@@ -377,7 +446,6 @@ function drawTouch(){if(!('ontouchstart'in window)&&!navigator.maxTouchPoints)re
 /* MENUS */
 function drawMenuBG(){
   drawBackdrop();ctx.save();ctx.translate(VW*.73,VH*.5);
-  // Órbitas e pequenos satélites à volta do planeta do menu.
   for(var i=0;i<5;i++){ctx.save();ctx.rotate(time*(i%2?.07:-.045)+i*.28);ctx.globalAlpha=.16+i*.025;ctx.strokeStyle=i%2?'#b66aff':'#4beaff';ctx.lineWidth=i===0?4:1.5;ctx.beginPath();ctx.ellipse(0,0,105+i*34,145+i*25,0,0,Math.PI*2);ctx.stroke();var a=time*.3+i;circle(Math.cos(a)*(105+i*34),Math.sin(a)*(145+i*25),3,'#8ff7ff');ctx.restore();}
   ctx.restore();ctx.save();ctx.globalAlpha=.24;outline(520,115,365,245,5,'#4bdfff',1);for(var j=0;j<8;j++){rect(545,140+j*24,90+(j*41)%190,2,j%2?'#4bdfff':'#a16aff');}text('DEEP SPACE // SECTOR 07',710,105,10,'#70eaff');ctx.restore();
 }
@@ -395,7 +463,6 @@ function render(){
   if(state==='play'||state==='pause'||state==='win')drawLevel();
   if(state==='menu'){
     drawMenuBG();drawLogo();
-    // Pequena nave exploradora diante de um planeta com anéis.
     ctx.save();ctx.globalAlpha=.78;ctx.translate(700,350);ctx.fillStyle='#142d4b';ctx.beginPath();ctx.moveTo(-115,23);ctx.lineTo(-44,-9);ctx.lineTo(67,-2);ctx.lineTo(125,27);ctx.lineTo(45,48);ctx.lineTo(-76,43);ctx.closePath();ctx.fill();outline(-115,7,240,42,13,'#4a8bb0',1);
     glow(-15,34,53,4,'#55eaff',14);glow(75,27,19,3,'#b36aff',12);ctx.restore();
     panel(55,335,350,230,'#d99a78');text('CENTRO DE COMANDO ESPACIAL',78,366,10,'#f0bd96','left');
