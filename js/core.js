@@ -1,3 +1,4 @@
+
 /* TIME LOOP - core.js
    Motor de jogo 2D determinístico (Canvas-ready, sem DOM).
    Física fixa a 60 ticks/seg. As gravações de input reproduzem-se
@@ -20,15 +21,10 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
-  function tpx(c) { return c * TILE; }   // tile col -> px
-  function tpy(r) { return r * TILE; }   // tile row -> px
+  function tpx(c) { return c * TILE; }
+  function tpy(r) { return r * TILE; }
 
   // ---------- Construção de níveis ----------
-  // def: { name, hint, solids:[[c,r,w,h]], oneways:[[c,r,w]],
-  //        spawn:[c,r], exit:[c,r] (ocupa 2x2 tiles),
-  //        plates:[{c,r,g}], doors:[{c,r,h,g}], lasers:[{c,r,w,h,g}],
-  //        switches:[{c,r,g,time}], key:[c,r],
-  //        movers:[{c,r,w,h,c2,r2,speed}], elevators:[{c,r,w,h,r2,speed}] }
   function buildLevel(def) {
     var L = {
       name: def.name, hint: def.hint || '',
@@ -37,10 +33,14 @@
       exit: null, spawn: null, loopTime: def.loopTime || LOOP_TIME
     };
     var r, c, g;
-    for (r = 0; r < H; r++) { L.grid.push(new Array(W)); for (c = 0; c < W; c++) L.grid[r][c] = 0; }
+    for (r = 0; r < H; r++) {
+      L.grid.push(new Array(W));
+      for (c = 0; c < W; c++) L.grid[r][c] = 0;
+    }
     (def.solids || []).forEach(function (s) {
-      for (r = s[1]; r < s[1] + s[3]; r++) for (c = s[0]; c < s[0] + s[2]; c++)
-        if (r >= 0 && r < H && c >= 0 && c < W) L.grid[r][c] = 1;
+      for (r = s[1]; r < s[1] + s[3]; r++)
+        for (c = s[0]; c < s[0] + s[2]; c++)
+          if (r >= 0 && r < H && c >= 0 && c < W) L.grid[r][c] = 1;
     });
     (def.oneways || []).forEach(function (s) {
       L.oneways.push({ x: tpx(s[0]), y: tpy(s[1]), w: s[2] * TILE, h: 8 });
@@ -66,28 +66,43 @@
       L.movers.push(mkMover(tpx(e.c), tpy(e.r), e.w * TILE, e.h * TILE, tpx(e.c), tpy(e.r2), e.speed));
     });
     if (def.key) L.key = { x: tpx(def.key[0]) + 8, y: tpy(def.key[1]) + 8, w: 16, h: 16, got: false };
-    L.orbs = (def.orbs || []).map(function (o) { return { x: tpx(o[0]) + 8, y: tpy(o[1]) + 8, w: 16, h: 16, got: false }; });
+    L.orbs = (def.orbs || []).map(function (o) {
+      return { x: tpx(o[0]) + 8, y: tpy(o[1]) + 8, w: 16, h: 16, got: false };
+    });
     return L;
   }
+
   function mkMover(x, y, w, h, x2, y2, speed) {
     var dx = x2 - x, dy = y2 - y, len = Math.sqrt(dx * dx + dy * dy) || 1;
-    return { x: x, y: y, w: w, h: h, x1: x, y1: y, x2: x2, y2: y2,
-      ux: dx / len, uy: dy / len, len: len, t: 0, dir: 1, speed: speed || 1.2,
-      dx: 0, dy: 0 };
+    return {
+      x: x, y: y, w: w, h: h, x1: x, y1: y, x2: x2, y2: y2,
+      ux: dx / len, uy: dy / len, len: len, t: 0, dir: 1,
+      speed: speed || 1.2, dx: 0, dy: 0
+    };
   }
+
   function stepMover(m) {
     m.t += m.dir * m.speed / m.len;
     if (m.t >= 1) { m.t = 1; m.dir = -1; }
     if (m.t <= 0) { m.t = 0; m.dir = 1; }
-    var nx = m.x1 + (m.x2 - m.x1) * m.t, ny = m.y1 + (m.y2 - m.y1) * m.t;
-    m.dx = nx - m.x; m.dy = ny - m.y; m.x = nx; m.y = ny;
+    var nx = m.x1 + (m.x2 - m.x1) * m.t;
+    var ny = m.y1 + (m.y2 - m.y1) * m.t;
+    m.dx = nx - m.x;
+    m.dy = ny - m.y;
+    m.x = nx;
+    m.y = ny;
   }
 
   // ---------- Estado do jogo ----------
   function newPlayer(sp) {
-    return { x: sp.x, y: sp.y, w: 20, h: 28, vx: 0, vy: 0, onGround: false,
-      coyote: 0, jbuf: 0, standingOn: null, dead: false };
+    return {
+      x: sp.x, y: sp.y, w: 20, h: 28, vx: 0, vy: 0,
+      onGround: false, coyote: 0, jbuf: 0,
+      jumps: 0,
+      standingOn: null, dead: false
+    };
   }
+
   function createGame(level) {
     return {
       level: level, tick: 0, time: 0, loopT: 0, loopIndex: 0,
@@ -96,26 +111,31 @@
     };
   }
 
-  // sólidos estáticos: tiles '#' + portas fechadas (do grupo g aberta?)
+  // sólidos estáticos
   function tileSolid(g, c, r) {
-    if (c < 0 || c >= W) return true;             // paredes laterais
-    if (r < 0 || r >= H) return false;            // teto/céu livre (queda morte)
+    if (c < 0 || c >= W) return true;
+    if (r < 0 || r >= H) return false;
     return g.level.grid[r][c] === 1;
   }
+
   function doorClosedAt(g, x, y, w, h) {
     var ds = g.level.doors;
     for (var i = 0; i < ds.length; i++) {
       var d = ds[i];
-      if (g.groups[d.g] > 0) continue;            // porta aberta
+      if (g.groups[d.g] > 0) continue;
       if (rectsOverlap({ x: x, y: y, w: w, h: h }, d)) return d;
     }
     return null;
   }
 
   function physicsMove(g, e, input) {
-    // 1) transporte por plataforma móvel
-    if (e.standingOn) { e.x += e.standingOn.dx; e.y += e.standingOn.dy; }
-    // 2) horizontal
+    // 1) Transporte por plataforma móvel
+    if (e.standingOn) {
+      e.x += e.standingOn.dx;
+      e.y += e.standingOn.dy;
+    }
+
+    // 2) Movimento horizontal
     var dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (dir !== 0) {
       e.vx += (e.onGround ? ACC_G : ACC_A) * dir;
@@ -124,68 +144,116 @@
       e.vx *= (e.onGround ? FRIC_G : FRIC_A);
       if (Math.abs(e.vx) < 0.05) e.vx = 0;
     }
-    // 3) salto
-    if (input.jumpPressed) e.jbuf = BUFFER; else if (e.jbuf > 0) e.jbuf--;
-    if (e.jbuf > 0 && (e.onGround || e.coyote > 0)) {
-      e.vy = -JUMPV; e.jbuf = 0; e.coyote = 0; e.onGround = false;
+
+    // 3) Salto normal e duplo salto
+    if (input.jumpPressed) e.jbuf = BUFFER;
+    else if (e.jbuf > 0) e.jbuf--;
+
+    if (e.jbuf > 0 && (e.onGround || e.coyote > 0 || e.jumps < 2)) {
+      e.vy = -JUMPV;
+      e.jbuf = 0;
+      e.coyote = 0;
+      e.onGround = false;
+      e.jumps++;
     }
+
     if (!input.jumpHeld && e.vy < -JUMPCUT) e.vy = -JUMPCUT;
-    // 4) gravidade
-    e.vy += GRAV; if (e.vy > MAXFALL) e.vy = MAXFALL;
-    // 5) mover X e resolver
+
+    // 4) Gravidade
+    e.vy += GRAV;
+    if (e.vy > MAXFALL) e.vy = MAXFALL;
+
+    // 5) Mover X e resolver colisões
     e.x += e.vx;
-    var c0 = Math.floor(e.x / TILE), c1 = Math.floor((e.x + e.w) / TILE);
-    var r0 = Math.floor(e.y / TILE), r1 = Math.floor((e.y + e.h - 1) / TILE);
+    var c0 = Math.floor(e.x / TILE);
+    var c1 = Math.floor((e.x + e.w) / TILE);
+    var r0 = Math.floor(e.y / TILE);
+    var r1 = Math.floor((e.y + e.h - 1) / TILE);
     var c, r;
+
     for (r = r0; r <= r1; r++) for (c = c0; c <= c1; c++) {
       if (tileSolid(g, c, r)) {
-        if (e.vx > 0) e.x = c * TILE - e.w - 0.01; else if (e.vx < 0) e.x = (c + 1) * TILE + 0.01;
-        e.vx = 0; c0 = Math.floor(e.x / TILE); c1 = Math.floor((e.x + e.w) / TILE);
+        if (e.vx > 0) e.x = c * TILE - e.w - 0.01;
+        else if (e.vx < 0) e.x = (c + 1) * TILE + 0.01;
+        e.vx = 0;
+        c0 = Math.floor(e.x / TILE);
+        c1 = Math.floor((e.x + e.w) / TILE);
       }
     }
+
     var d = doorClosedAt(g, e.x, e.y, e.w, e.h);
-    if (d) { // porta fechada empurra para fora
+    if (d) {
       if (e.vx > 0 || e.x + e.w / 2 < d.x + d.w / 2) e.x = d.x - e.w - 0.01;
       else e.x = d.x + d.w + 0.01;
       e.vx = 0;
     }
-    // 6) mover Y e resolver
+
+    // 6) Mover Y e resolver colisões
     var prevBottom = e.y + e.h;
     e.y += e.vy;
     var wasGround = e.onGround;
-    e.onGround = false; e.standingOn = null;
+    e.onGround = false;
+    e.standingOn = null;
+
     if (e.coyote > 0) e.coyote--;
-    c0 = Math.floor(e.x / TILE); c1 = Math.floor((e.x + e.w - 1) / TILE);
-    r0 = Math.floor(e.y / TILE); r1 = Math.floor((e.y + e.h) / TILE);
+
+    c0 = Math.floor(e.x / TILE);
+    c1 = Math.floor((e.x + e.w - 1) / TILE);
+    r0 = Math.floor(e.y / TILE);
+    r1 = Math.floor((e.y + e.h) / TILE);
+
     for (r = r0; r <= r1; r++) for (c = c0; c <= c1; c++) {
       var solid = tileSolid(g, c, r);
       var oneway = false;
+
       if (!solid && e.vy >= 0) {
         var top = r * TILE;
         for (var k = 0; k < g.level.oneways.length; k++) {
           var ow = g.level.oneways[k];
-          if (e.x < ow.x + ow.w && e.x + e.w > ow.x && prevBottom <= top + 0.6) { oneway = true; break; }
+          if (e.x < ow.x + ow.w && e.x + e.w > ow.x && prevBottom <= top + 0.6) {
+            oneway = true;
+            break;
+          }
         }
       }
+
       if (solid || oneway) {
-        if (e.vy > 0) { e.y = r * TILE - e.h; e.vy = 0; e.onGround = true; e.coyote = COYOTE; }
-        else if (e.vy < 0 && solid) { e.y = (r + 1) * TILE + 0.01; e.vy = 0; }
+        if (e.vy > 0) {
+          e.y = r * TILE - e.h;
+          e.vy = 0;
+          e.onGround = true;
+          e.coyote = COYOTE;
+          e.jumps = 0;
+        } else if (e.vy < 0 && solid) {
+          e.y = (r + 1) * TILE + 0.01;
+          e.vy = 0;
+        }
       }
     }
-    // plataformas móveis: pisáveis por cima
+
+    // Plataformas móveis: pisáveis por cima
     var ms = g.level.movers;
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i];
       if (e.vy >= 0 && e.x < m.x + m.w && e.x + e.w > m.x &&
-          prevBottom <= m.y + Math.max(2, m.dy + 1) && e.y + e.h >= m.y - 0.5 && e.y + e.h <= m.y + m.h + 8) {
+          prevBottom <= m.y + Math.max(2, m.dy + 1) &&
+          e.y + e.h >= m.y - 0.5 && e.y + e.h <= m.y + m.h + 8) {
         if (e.y + e.h > m.y + 2 || e.vy > 0 || wasGround) {
-          e.y = m.y - e.h; e.vy = 0; e.onGround = true; e.coyote = COYOTE; e.standingOn = m;
+          e.y = m.y - e.h;
+          e.vy = 0;
+          e.onGround = true;
+          e.coyote = COYOTE;
+          e.jumps = 0;
+          e.standingOn = m;
         }
       }
     }
+
     d = doorClosedAt(g, e.x, e.y, e.w, e.h);
-    if (d) { // esmagado pela porta a fechar: empurrar para cima
-      e.y = d.y - e.h - 0.01; e.vy = 0; e.onGround = true;
+    if (d) {
+      e.y = d.y - e.h - 0.01;
+      e.vy = 0;
+      e.onGround = true;
     }
   }
 
@@ -194,13 +262,13 @@
     if (g.won) return ev;
     var lvl = g.level;
 
-    // grupos (portas/lasers ligados a placas/interruptores)
+    // Grupos
     for (var k in g.groups) if (g.groups[k] > 0) g.groups[k]--;
 
-    // plataformas móveis primeiro (cálculo de dx/dy deste tick)
+    // Plataformas móveis
     for (var i = 0; i < lvl.movers.length; i++) stepMover(lvl.movers[i]);
 
-    // fantasmas: reproduzem inputs gravados
+    // Fantasmas
     for (i = 0; i < g.ghosts.length; i++) {
       var gh = g.ghosts[i];
       if (gh.cursor < gh.inputs.length) {
@@ -210,85 +278,141 @@
       } else gh.done = true;
     }
 
-    // jogador
-    var pin = { left: !!input.left, right: !!input.right, jumpHeld: !!input.jumpHeld };
+    // Jogador
+    var pin = {
+      left: !!input.left,
+      right: !!input.right,
+      jumpHeld: !!input.jumpHeld
+    };
     pin.jumpPressed = !!input.jumpPressed;
     physicsMove(g, g.player, pin);
     g.rec.push(pack(input));
 
-    // pressionar placas / interruptores (qualquer entidade viva)
+    // Placas e interruptores
     var ents = [g.player];
     for (i = 0; i < g.ghosts.length; i++) ents.push(g.ghosts[i].ent);
     var pressed = {};
+
     for (i = 0; i < lvl.plates.length; i++) {
       var p = lvl.plates[i];
       for (var j = 0; j < ents.length; j++) {
-        if (rectsOverlap(ents[j], p)) { pressed[p.g] = true; break; }
+        if (rectsOverlap(ents[j], p)) {
+          pressed[p.g] = true;
+          break;
+        }
       }
       p.pressed = !!pressed[p.g];
     }
+
     for (i = 0; i < lvl.switches.length; i++) {
       var s = lvl.switches[i];
       for (j = 0; j < ents.length; j++) {
         if (rectsOverlap(ents[j], s)) g.groups[s.g] = Math.round(s.time * 60);
       }
     }
+
     for (var grp in pressed) g.groups[grp] = Math.max(g.groups[grp] || 0, 1);
 
-    // morte: lasers ativos / queda
+    // Morte
     var pl = g.player;
-    if (pl.y > LH + 40) { ev.died = true; }
+    if (pl.y > LH + 40) ev.died = true;
+
     if (!ev.died) {
       for (i = 0; i < lvl.lasers.length; i++) {
         var lz = lvl.lasers[i];
-        if (!(g.groups[lz.g] > 0) && rectsOverlap(pl, lz)) { ev.died = true; break; }
+        if (!(g.groups[lz.g] > 0) && rectsOverlap(pl, lz)) {
+          ev.died = true;
+          break;
+        }
       }
     }
 
-    // chave
+    // Chave
     if (!ev.died && lvl.key && !lvl.key.got && rectsOverlap(pl, lvl.key)) {
-      lvl.key.got = true; g.keyGot = true; ev.keyGot = true;
+      lvl.key.got = true;
+      g.keyGot = true;
+      ev.keyGot = true;
     }
-    // células de dados (colecionáveis)
+
+    // Colecionáveis
     if (!ev.died) for (i = 0; i < lvl.orbs.length; i++) {
       var ob = lvl.orbs[i];
-      if (!ob.got && rectsOverlap(pl, ob)) { ob.got = true; g.orbsGot++; }
+      if (!ob.got && rectsOverlap(pl, ob)) {
+        ob.got = true;
+        g.orbsGot++;
+      }
     }
-    // saída
+
+    // Saída
     if (!ev.died && g.keyGot && rectsOverlap(pl, lvl.exit)) ev.win = true;
 
-    g.tick++; g.time += TICK; g.loopT += TICK;
+    g.tick++;
+    g.time += TICK;
+    g.loopT += TICK;
 
-    if (ev.win) { g.won = true; return ev; }
+    if (ev.win) {
+      g.won = true;
+      return ev;
+    }
+
     if (ev.died || g.loopT >= lvl.loopTime) {
-      // grava a tentativa como fantasma (mínimo 5 ticks)
+      // Grava a tentativa como fantasma
       if (g.rec.length >= 5) {
-        g.ghosts.push({ inputs: g.rec, cursor: 0, ent: newPlayer(lvl.spawn), done: false });
+        g.ghosts.push({
+          inputs: g.rec, cursor: 0,
+          ent: newPlayer(lvl.spawn), done: false
+        });
         if (g.ghosts.length > MAXGHOSTS) g.ghosts.shift();
       }
+
       g.rec = [];
       g.player = newPlayer(lvl.spawn);
-      g.loopT = 0; g.loopIndex++;
+      g.loopT = 0;
+      g.loopIndex++;
       g.groups = {};
+
       for (i = 0; i < lvl.movers.length; i++) {
         var mv = lvl.movers[i];
-        mv.t = 0; mv.dir = 1; mv.x = mv.x1; mv.y = mv.y1; mv.dx = 0; mv.dy = 0;
+        mv.t = 0;
+        mv.dir = 1;
+        mv.x = mv.x1;
+        mv.y = mv.y1;
+        mv.dx = 0;
+        mv.dy = 0;
       }
+
       ev.loopReset = true;
     }
+
     return ev;
   }
 
   function pack(i) {
-    return (i.left ? 1 : 0) | (i.right ? 2 : 0) | (i.jumpHeld ? 4 : 0) | (i.jumpPressed ? 8 : 0);
+    return (i.left ? 1 : 0) |
+      (i.right ? 2 : 0) |
+      (i.jumpHeld ? 4 : 0) |
+      (i.jumpPressed ? 8 : 0);
   }
+
   function unpack(v) {
-    return { left: !!(v & 1), right: !!(v & 2), jumpHeld: !!(v & 4), jumpPressed: !!(v & 8) };
+    return {
+      left: !!(v & 1),
+      right: !!(v & 2),
+      jumpHeld: !!(v & 4),
+      jumpPressed: !!(v & 8)
+    };
   }
 
   function resetLevel(g) {
     var lvl = g.level;
-    lvl.movers.forEach(function (m) { m.t = 0; m.dir = 1; m.x = m.x1; m.y = m.y1; m.dx = 0; m.dy = 0; });
+    lvl.movers.forEach(function (m) {
+      m.t = 0;
+      m.dir = 1;
+      m.x = m.x1;
+      m.y = m.y1;
+      m.dx = 0;
+      m.dy = 0;
+    });
     if (lvl.key) lvl.key.got = false;
     return createGame(lvl);
   }
