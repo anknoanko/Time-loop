@@ -17,6 +17,7 @@ var TILE=Core.TILE, VW=Core.LW, VH=Core.LH;
 var canvas=document.getElementById('game');
 if(!canvas){document.body.innerHTML='<div style="color:white;padding:25px">TIME LOOP: falta o canvas #game.</div>';return;}
 var ctx=canvas.getContext('2d');
+canvas.style.zIndex='1';canvas.style.background='transparent';
 var touchDevice=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0);
 var touchBar=null;
 var DPR=Math.min(window.devicePixelRatio||1,2), SCALEX=1, SCALEY=1;
@@ -37,6 +38,7 @@ function resize(){
     canvas.width=Math.round(cssW*DPR);canvas.height=Math.round(cssH*DPR);
     SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
   }
+  if(window.TL3D&&TL3D.ready){TL3D.resize(parseFloat(canvas.style.left)||0,0,parseFloat(canvas.style.width)||screenW,parseFloat(canvas.style.height)||screenH);}
   if(touchBar){
     touchBar.style.height=(full?'72px':'96px');
     touchBar.style.padding=full?'4px 10px calc(4px + env(safe-area-inset-bottom))':'8px 16px calc(8px + env(safe-area-inset-bottom))';
@@ -654,7 +656,7 @@ function drawTutorialTip(){
   text(tutorialTip,x+w/2+8,y+24,11,tutorialTipKind==='success'?'#c9ffed':'#e0faff');
   ctx.restore();
 }
-function drawLevel(){
+function drawLevel2D(){
   var L=game.level;drawBackdrop();
   for(var r=0;r<Core.H;r++)for(var c=0;c<Core.W;c++)if(L.grid[r]&&L.grid[r][c]===1)drawTile(c*TILE,r*TILE);
   (L.oneways||[]).forEach(drawPlatform);
@@ -668,6 +670,10 @@ function drawLevel(){
   if(ring){ctx.save();ctx.globalAlpha=Math.max(0,1-ring.t/.9);ctx.strokeStyle='#62f3ff';ctx.lineWidth=4;ctx.shadowColor='#62f3ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*430,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*310,0,Math.PI*2);ctx.stroke();ctx.restore();}
   drawParticles();if(flash>0){ctx.globalAlpha=flash*.3;rect(0,0,VW,VH,flashCol);ctx.globalAlpha=1;}
   drawHUD();
+}
+function drawLevel(){
+  if(window.TL3D&&TL3D.ready){TL3D.render(game,time);drawHUD();}
+  else {if(window.TL3D&&TL3D.show)TL3D.show(false);drawLevel2D();}
 }
 function drawHUD(){
   var L=game.level,g=GUIDES[levelIdx]||['OBJETIVO',L.hint||'Explora o espaço.'];
@@ -700,6 +706,7 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(SCALEX,0,0,SCALEY,0,0);
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   setItems([]);
+  if(window.TL3D&&TL3D.ready)TL3D.show(state==='play'||state==='pause'||state==='win');
   if(state==='play'||state==='pause'||state==='win')drawLevel();
   if(state==='menu'){
     drawMenuBG();drawLogo();
