@@ -350,45 +350,45 @@ function drawPlate(p){var c=p.pressed?'#8df0ce':'#d99b76';ctx.save();ctx.shadowC
 function drawSwitch(s){var on=game.groups&&game.groups[s.g]>0,c=on?'#8df0ce':'#d58d76';round(s.x,s.y,s.w,s.h,6,'#28263b');outline(s.x,s.y,s.w,s.h,6,'#d4a18a',2);round(s.x+5,s.y+5,s.w-10,s.h-10,4,on?'#27594f':'#493344');ctx.save();ctx.shadowColor=c;ctx.shadowBlur=18;circle(s.x+s.w/2,s.y+s.h/2,Math.min(s.w,s.h)*.23,c);ctx.restore();circle(s.x+s.w/2-2,s.y+s.h/2-2,2,'#fff4df');}
 function drawLaser(lz){
   var off=game.groups&&game.groups[lz.g]>0;
+  var firing=!off&&lz.firing>0;
   var cx=lz.x+lz.w/2;
   var bottom=lz.y+lz.h;
-  var pulse=.78+.22*Math.sin(time*16);
-  var col=off?'#68eacb':'#ff315d';
-  // Torreta de chão: o feixe sobe verticalmente a partir da pistola.
-  // A zona vermelha corresponde à área de colisão do motor.
-  ctx.save();
-  if(!off){
-    ctx.save();ctx.globalAlpha=.18*pulse;ctx.shadowColor='#ff315d';ctx.shadowBlur=22;
-    round(lz.x+2,lz.y,lz.w-4,lz.h,5,'#ff315d');ctx.restore();
-    ctx.save();ctx.globalAlpha=.65;ctx.shadowColor='#ff315d';ctx.shadowBlur=12;
-    round(cx-5,lz.y+2,10,Math.max(1,lz.h-10),4,'#ff315d');ctx.restore();
-    ctx.save();ctx.globalAlpha=.95;ctx.shadowColor='#fff0f4';ctx.shadowBlur=8;
-    round(cx-1.6,lz.y+3,3.2,Math.max(1,lz.h-11),2,'#fff4f6');ctx.restore();
-    for(var i=0;i<4;i++){
-      var py=bottom-15-((time*75+i*(lz.h/4))%Math.max(1,lz.h-18));
-      circle(cx,py,2,'#fff');
-    }
-  }else{
-    ctx.save();ctx.globalAlpha=.12;ctx.shadowColor='#68eacb';ctx.shadowBlur=10;
-    round(cx-4,lz.y+3,8,Math.max(1,lz.h-10),4,'#68eacb');ctx.restore();
-    ctx.save();ctx.globalAlpha=.7;round(cx-1.2,lz.y+4,2.4,Math.max(1,lz.h-12),2,'#a5ffe9');ctx.restore();
-  }
-  // Pistola/torreta metálica pousada no chão, com cano apontado para cima.
   var gy=bottom-7;
+  var pulse=.78+.22*Math.sin(time*22);
   ctx.save();
-  ctx.shadowColor=col;ctx.shadowBlur=off?3:12;
+  // O feixe só aparece durante o disparo do sensor.
+  if(firing){
+    var beamTop=2, beamH=Math.max(1,gy-beamTop);
+    ctx.save();ctx.globalAlpha=.16*pulse;ctx.shadowColor='#ff315d';ctx.shadowBlur=28;
+    round(cx-13,beamTop,26,beamH,8,'#ff315d');ctx.restore();
+    ctx.save();ctx.globalAlpha=.7;ctx.shadowColor='#ff315d';ctx.shadowBlur=17;
+    round(cx-5,beamTop,10,beamH,5,'#ff315d');ctx.restore();
+    ctx.save();ctx.globalAlpha=.98;ctx.shadowColor='#fff1f4';ctx.shadowBlur=12;
+    round(cx-1.8,beamTop,3.6,beamH,2,'#fff7f8');ctx.restore();
+    for(var i=0;i<5;i++){
+      var py=gy-((time*230+i*(beamH/5))%Math.max(1,beamH));
+      circle(cx,py,2.1,'#fff');
+    }
+  }
+  // Sensor de proximidade: pequeno brilho no chão quando está armado.
+  if(!off&&!firing){
+    ctx.save();ctx.globalAlpha=.5+.25*Math.sin(time*5);ctx.shadowColor='#ff9b55';ctx.shadowBlur=8;
+    line(cx-13,gy+14,cx+13,gy+14,'#ff9b55',1.5);ctx.restore();
+  }
+  // Torreta permanece visível, mesmo quando o botão a desativa.
+  var col=off?'#68eacb':(firing?'#ff315d':'#d99b76');
+  ctx.save();ctx.shadowColor=col;ctx.shadowBlur=firing?16:(off?3:6);
   round(cx-16,gy+5,32,8,3,'#18283e');
   outline(cx-16,gy+5,32,8,3,'#7899b8',1.3);
   round(cx-11,gy,22,10,4,gradient(cx-11,gy,22,10,[[0,'#b7d0df'],[.45,'#526f91'],[1,'#243b5a']]));
   outline(cx-11,gy,22,10,4,'#d7efff',1);
   round(cx-5,gy-7,10,11,3,'#344e70');
   outline(cx-5,gy-7,10,11,3,'#9bbbd3',1);
-  round(cx-3,gy-10,6,7,2,off?'#3d8d7b':'#8c334b');
-  outline(cx-3,gy-10,6,7,2,off?'#8cf5d8':'#ff9bb0',1);
-  circle(cx,gy-7,2,off?'#aaffea':'#fff0f4');
+  round(cx-3,gy-10,6,7,2,off?'#246b5c':(firing?'#ff315d':'#8c6b4b'));
+  outline(cx-3,gy-10,6,7,2,off?'#8cf5d8':(firing?'#ffd0d9':'#f6c18f'),1);
+  circle(cx,gy-7,2,off?'#aaffea':(firing?'#fff':'#ffd9a8'));
   circle(cx-12,gy+9,1.5,'#bde7f5');circle(cx+12,gy+9,1.5,'#bde7f5');
-  ctx.restore();
-  ctx.restore();
+  ctx.restore();ctx.restore();
 }
 
 /* EXPLORADOR: ARMADURA MODULAR */
