@@ -350,56 +350,44 @@ function drawPlate(p){var c=p.pressed?'#8df0ce':'#d99b76';ctx.save();ctx.shadowC
 function drawSwitch(s){var on=game.groups&&game.groups[s.g]>0,c=on?'#8df0ce':'#d58d76';round(s.x,s.y,s.w,s.h,6,'#28263b');outline(s.x,s.y,s.w,s.h,6,'#d4a18a',2);round(s.x+5,s.y+5,s.w-10,s.h-10,4,on?'#27594f':'#493344');ctx.save();ctx.shadowColor=c;ctx.shadowBlur=18;circle(s.x+s.w/2,s.y+s.h/2,Math.min(s.w,s.h)*.23,c);ctx.restore();circle(s.x+s.w/2-2,s.y+s.h/2-2,2,'#fff4df');}
 function drawLaser(lz){
   var off=game.groups&&game.groups[lz.g]>0;
-  var vertical=lz.h>lz.w;
-  var pulse=.72+.28*Math.sin(time*18);
+  var cx=lz.x+lz.w/2;
+  var bottom=lz.y+lz.h;
+  var pulse=.78+.22*Math.sin(time*16);
   var col=off?'#68eacb':'#ff315d';
-  // A área desenhada é exatamente a área usada pelo motor para a colisão.
-  // Assim, não há feixes invisíveis nem uma linha visual que esconda uma barreira maior.
+  // Torreta de chão: o feixe sobe verticalmente a partir da pistola.
+  // A zona vermelha corresponde à área de colisão do motor.
   ctx.save();
   if(!off){
-    ctx.globalAlpha=.22*pulse;
-    ctx.shadowColor=col;ctx.shadowBlur=vertical?18:22;
-    round(lz.x,lz.y,lz.w,lz.h,vertical?5:7,'#ff315d');
-    ctx.globalAlpha=.42;
-    outline(lz.x+.5,lz.y+.5,Math.max(1,lz.w-1),Math.max(1,lz.h-1),vertical?5:7,'#ff5574',1.5);
-    ctx.globalAlpha=.8;
-    if(vertical){
-      // Campo vertical: núcleo luminoso no centro e marcas transversais visíveis.
-      rect(lz.x+lz.w*.42,lz.y+5,Math.max(2,lz.w*.16),Math.max(1,lz.h-10),'#ff5574');
-      rect(lz.x+lz.w*.46,lz.y+5,Math.max(1,lz.w*.07),Math.max(1,lz.h-10),'#fff1f5');
-      for(var yy=lz.y+18;yy<lz.y+lz.h-8;yy+=34){
-        rect(lz.x+3,yy,Math.max(1,lz.w-6),2,'rgba(255,220,230,.65)');
-      }
-      for(var i=0;i<5;i++){
-        var py=lz.y+((time*85+i*(lz.h/5))%Math.max(1,lz.h-8));
-        circle(lz.x+lz.w/2,py,2,'#fff');
-      }
-    }else{
-      rect(lz.x+5,lz.y+lz.h*.35,Math.max(1,lz.w-10),Math.max(2,lz.h*.3),'#ff5574');
-      rect(lz.x+5,lz.y+lz.h*.46,Math.max(1,lz.w-10),Math.max(1,lz.h*.08),'#fff1f5');
-      for(var xx=lz.x+18;xx<lz.x+lz.w-8;xx+=34)rect(xx,lz.y+3,2,Math.max(1,lz.h-6),'rgba(255,220,230,.65)');
-      for(var j=0;j<5;j++){
-        var px=lz.x+((time*85+j*(lz.w/5))%Math.max(1,lz.w-8));
-        circle(px,lz.y+lz.h/2,2,'#fff');
-      }
+    ctx.save();ctx.globalAlpha=.18*pulse;ctx.shadowColor='#ff315d';ctx.shadowBlur=22;
+    round(lz.x+2,lz.y,lz.w-4,lz.h,5,'#ff315d');ctx.restore();
+    ctx.save();ctx.globalAlpha=.65;ctx.shadowColor='#ff315d';ctx.shadowBlur=12;
+    round(cx-5,lz.y+2,10,Math.max(1,lz.h-10),4,'#ff315d');ctx.restore();
+    ctx.save();ctx.globalAlpha=.95;ctx.shadowColor='#fff0f4';ctx.shadowBlur=8;
+    round(cx-1.6,lz.y+3,3.2,Math.max(1,lz.h-11),2,'#fff4f6');ctx.restore();
+    for(var i=0;i<4;i++){
+      var py=bottom-15-((time*75+i*(lz.h/4))%Math.max(1,lz.h-18));
+      circle(cx,py,2,'#fff');
     }
   }else{
-    ctx.globalAlpha=.12;round(lz.x,lz.y,lz.w,lz.h,vertical?5:7,'#68eacb');
-    ctx.globalAlpha=.55;outline(lz.x+.5,lz.y+.5,Math.max(1,lz.w-1),Math.max(1,lz.h-1),vertical?5:7,'#78f5d6',1.5);
-    if(vertical)rect(lz.x+lz.w*.46,lz.y+5,Math.max(1,lz.w*.08),Math.max(1,lz.h-10),'#78f5d6');
-    else rect(lz.x+5,lz.y+lz.h*.46,Math.max(1,lz.w-10),Math.max(1,lz.h*.08),'#78f5d6');
+    ctx.save();ctx.globalAlpha=.12;ctx.shadowColor='#68eacb';ctx.shadowBlur=10;
+    round(cx-4,lz.y+3,8,Math.max(1,lz.h-10),4,'#68eacb');ctx.restore();
+    ctx.save();ctx.globalAlpha=.7;round(cx-1.2,lz.y+4,2.4,Math.max(1,lz.h-12),2,'#a5ffe9');ctx.restore();
   }
-  // Emissores nas extremidades reais do campo, não no centro de uma linha imaginária.
-  function emitter(cx,cy){
-    ctx.save();ctx.shadowColor=col;ctx.shadowBlur=off?4:12;
-    round(cx-9,cy-9,18,18,5,gradient(cx-9,cy-9,18,18,[[0,'#a9bfd2'],[.35,'#526b88'],[1,'#172a43']]));
-    outline(cx-9,cy-9,18,18,5,'#c2e7f7',1);
-    circle(cx,cy,4,off?'#4cba9e':'#ff405f');
-    circle(cx,cy,2,off?'#c5fff0':'#fff0f4');
-    ctx.restore();
-  }
-  if(vertical){emitter(lz.x+lz.w/2,lz.y+8);emitter(lz.x+lz.w/2,lz.y+lz.h-8);}
-  else{emitter(lz.x+8,lz.y+lz.h/2);emitter(lz.x+lz.w-8,lz.y+lz.h/2);}
+  // Pistola/torreta metálica pousada no chão, com cano apontado para cima.
+  var gy=bottom-7;
+  ctx.save();
+  ctx.shadowColor=col;ctx.shadowBlur=off?3:12;
+  round(cx-16,gy+5,32,8,3,'#18283e');
+  outline(cx-16,gy+5,32,8,3,'#7899b8',1.3);
+  round(cx-11,gy,22,10,4,gradient(cx-11,gy,22,10,[[0,'#b7d0df'],[.45,'#526f91'],[1,'#243b5a']]));
+  outline(cx-11,gy,22,10,4,'#d7efff',1);
+  round(cx-5,gy-7,10,11,3,'#344e70');
+  outline(cx-5,gy-7,10,11,3,'#9bbbd3',1);
+  round(cx-3,gy-10,6,7,2,off?'#3d8d7b':'#8c334b');
+  outline(cx-3,gy-10,6,7,2,off?'#8cf5d8':'#ff9bb0',1);
+  circle(cx,gy-7,2,off?'#aaffea':'#fff0f4');
+  circle(cx-12,gy+9,1.5,'#bde7f5');circle(cx+12,gy+9,1.5,'#bde7f5');
+  ctx.restore();
   ctx.restore();
 }
 
