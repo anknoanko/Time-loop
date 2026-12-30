@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 6.0
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 7.0
    Renderização 2.5D. Não altera física, colisões, controlos ou lógica dos níveis. */
 (function () {
 'use strict';
@@ -76,7 +76,7 @@ function init() {
   function box(parent,x,y,w,h,d,col,glow,front,op){return mesh(parent,new T.BoxGeometry(w,h,d),mat(col,glow,op),x+w/2,H-y-h/2,(front||0)-d/2);}
   function halo(parent,x,y,size,col,op){var s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,opacity:op===undefined?.6:op,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,H-y,13);s.scale.set(size,size,1);parent.add(s);return s;}
   function panel(parent,x,y,w,h,col){box(parent,x,y,w,h,3,col,0,2);box(parent,x+3,y+3,w-6,2,2,0xbcecff,.35,4);}
-  /* UPGRADE 6.0 — personagem articulado com poses de corrida, salto e queda.
+  /* UPGRADE 7.0 — personagem articulado e resposta cinematográfica com poses de corrida, salto e queda.
      Mantém a API e as coordenadas do TIME LOOP; só altera a representação. */
   function astronaut(ghost){
     var g=new T.Group(),op=ghost?.55:1,glow=ghost?.92:.22;
@@ -154,7 +154,10 @@ function init() {
     var ring=part(g,new T.TorusGeometry(11,ghost?1.05:.65,8,32),ghost?0x43f4ff:0x5abfff,ghost?.9:.35);
     var flame=halo(g,-9,H+13,ghost?24:19,ghost?0x42efff:0x44ddff,.85);
     var aura=halo(g,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);
-    g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,ghost:!!ghost,wasGrounded:false,landPulse:0};
+    /* Onda de energia na aterragem — puramente visual. */
+    var impactRing=new T.Mesh(new T.TorusGeometry(8,.72,7,36),new T.MeshBasicMaterial({color:ghost?0x65f7ff:0x70eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
+    impactRing.position.set(0,-15,7);impactRing.scale.set(.35,.22,1);g.add(impactRing);
+    g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
     world.add(g);return g;
   }
   function updateLink(link,a,b){
@@ -169,8 +172,15 @@ function init() {
     var phase=t*(8+Math.abs(vx)*2.1),run=ground?Math.sin(phase):0;
     var rising=!ground&&vy>1.2,falling=!ground&&vy<-1.2;
     var landing=ground&&!u.wasGrounded;
-    if(landing)u.landPulse=1;
+    if(landing){u.landPulse=1;u.impactAge=0;if(u.impactRing)u.impactRing.visible=true;}
     u.landPulse=Math.max(0,(u.landPulse||0)-.085);
+    if(u.impactRing){
+      u.impactAge=Math.min(1,(u.impactAge||0)+.075);
+      var progress=u.impactAge,fade=1-progress;
+      u.impactRing.scale.set(.35+progress*2.15,.22+progress*.72,1);
+      u.impactRing.material.opacity=fade*fade*(u.ghost?.62:.48);
+      u.impactRing.visible=progress<.985;
+    }
     g.position.set(e.x+e.w/2,H-e.y-e.h/2+1+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     g.scale.x=vx<-.1?-1:1;
     if(u.body){
@@ -235,6 +245,8 @@ function init() {
     }
   }
   var level=null,group=null,items=[],ghosts=[],player=null;
+  /* Micro-follow cinematográfico: deslocamento mínimo, sem alterar o mundo físico. */
+  var camFollowX=0,camFollowY=0;
   function build(L){if(group)group.traverse(function(o){if(o.isMesh){o.geometry.dispose();}if(o.isSprite&&o.material)o.material.dispose();});world.children.slice().forEach(function(c){c.traverse(function(o){if(o.isMesh)o.geometry.dispose();});world.remove(c);});level=L;items=[];ghosts=[];group=new T.Group();world.add(group);
     /* arquitetura de fundo e grelha de profundidade */
     for(var q=0;q<12;q++){var xx=q*86;box(group,xx,0,1,H,2,0x314a88,.08,-20,.24);}
@@ -258,7 +270,7 @@ function init() {
     var e=L.exit,ex=e.x+e.w/2,ey=e.y+e.h/2,open=new T.Group(),shut=new T.Group();group.add(open,shut);
     [[open,0x4dffc8],[shut,0xff536f]].forEach(function(v){mesh(v[0],new T.TorusGeometry(27,4.2,12,40),mat(v[1],.9),ex,H-ey,0);mesh(v[0],new T.TorusGeometry(18,1.8,8,8),mat(v[1],.8),ex,H-ey,3);mesh(v[0],new T.CircleGeometry(13,32),new T.MeshBasicMaterial({color:v[1],transparent:true,opacity:.13,side:T.DoubleSide}),ex,H-ey,1);halo(v[0],ex,ey,112,v[1],.62);});
     add(open,function(o,game,t){open.children[1].rotation.z=-t*1.6;open.children[0].rotation.z=t*.35;open.children[2].material.opacity=.09+Math.sin(t*3)*.035;});add(open,function(o,game){var locked=L.hasKey&&!game.keyGot;open.visible=!locked;shut.visible=locked;});
-    /* UPGRADE VISUAL 6.0 — cenário com profundidade, personagem articulado e ecos vivos */
+    /* UPGRADE VISUAL 7.0 — cenário vivo, resposta cinematográfica e ecos */
     (function(){
       var decor=new T.Group();group.add(decor);
       function at(obj,x,y,z){obj.position.set(x,H-y,z);return obj;}
@@ -302,7 +314,26 @@ function init() {
   }
   api.resize=function(left,top,w,h){cv.style.left=left+'px';cv.style.top=top+'px';renderer.setSize(Math.max(1,w),Math.max(1,h));};
   api.show=function(v){cv.style.display=v?'block':'none';};
-  api.render=function(game,t){if(!game)return;if(level!==game.level)build(game.level);if(parallax.children.length>1){parallax.children[0].position.x=480+Math.sin(t*.11)*10;parallax.children[1].position.x=480-Math.sin(t*.17)*17;}items.forEach(function(f){f(game,t);});while(ghosts.length<game.ghosts.length)ghosts.push(astronaut(true));ghosts.forEach(function(g,i){g.visible=i<game.ghosts.length;if(g.visible)place(g,game.ghosts[i].ent,t);});place(player,game.player,t);renderer.render(scene,cam);};
+  api.render=function(game,t){
+    if(!game)return;
+    if(level!==game.level){build(game.level);camFollowX=0;camFollowY=0;}
+    if(parallax.children.length>1){parallax.children[0].position.x=480+Math.sin(t*.11)*10;parallax.children[1].position.x=480-Math.sin(t*.17)*17;}
+    items.forEach(function(f){f(game,t);});
+    while(ghosts.length<game.ghosts.length)ghosts.push(astronaut(true));
+    ghosts.forEach(function(g,i){g.visible=i<game.ghosts.length;if(g.visible)place(g,game.ghosts[i].ent,t);});
+    place(player,game.player,t);
+    /* Antecipação horizontal e vertical muito contida; regressa suavemente ao centro. */
+    var px=game.player||{},vx=px.vx||0,vy=px.vy||0;
+    var targetX=Math.max(-5,Math.min(5,vx*1.35));
+    var targetY=Math.max(-2.5,Math.min(2.5,vy*.12));
+    camFollowX+=(targetX-camFollowX)*.045;
+    camFollowY+=(targetY-camFollowY)*.045;
+    cam.position.x=camFollowX;
+    cam.position.y=camFollowY;
+    /* Pequena respiração da luz de preenchimento para dar vida ao cenário. */
+    fill.intensity=(.48+Math.sin(t*1.15)*.025)*k;
+    renderer.render(scene,cam);
+  };
   api.ready=true;window.dispatchEvent(new Event('resize'));
 }
 })();
