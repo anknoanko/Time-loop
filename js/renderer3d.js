@@ -1,5 +1,5 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 17.2 — ASTRONAUTA EVA ALINHADO COM AS PLATAFORMAS
-   Corrige a altura visual do astronauta para alinhar as botas com a superfície das plataformas. Preserva física, colisões, controlos e ecos.
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 17.2 CORRIGIDO — MOCHILA LATERAL + ALTURA DAS BOTAS
+   Corrige a referência vertical das botas e posiciona a mochila atrás do astronauta no perfil lateral. Preserva física, colisões, controlos e ecos.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
 'use strict';
@@ -296,7 +296,7 @@ function init() {
     var aura=halo(g,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);
     var impactRing=new T.Mesh(new T.TorusGeometry(8,.72,6,Q.torus),new T.MeshBasicMaterial({color:ghost?0x65f7ff:0x70eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
     impactRing.position.set(0,-15,7);impactRing.scale.set(.35,.22,1);g.add(impactRing);
-    g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
+    g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,packRoot:packRoot,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
     world.add(g);return g;
   }
   function updateLink(link,a,b){
@@ -320,11 +320,14 @@ function init() {
       u.impactRing.material.opacity=fade*fade*(u.ghost?.62:.48);
       u.impactRing.visible=progress<.985;
     }
-    g.position.set(e.x+e.w/2,H-e.y-e.h/2+32+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
+    var footOffset=43.5-(e.h/2);
+    g.position.set(e.x+e.w/2,H-e.y-e.h/2+footOffset+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     /* Perfil lateral: a frente do capacete aponta sempre para o movimento.
        Rodamos o conjunto em profundidade em vez de espelhar uma figura frontal. */
     g.scale.set(1.68,1.68,1.68); /* escala apenas visual; colisões continuam no motor 2D */
     g.rotation.y=vx<-.1?-Math.PI/2:Math.PI/2;
+    /* Mochila atrás do tronco no eixo horizontal do ecrã; não fica escondida dentro do fato. */
+    if(u.packRoot)u.packRoot.position.set(0,1.5,vx<-.1?15.8:-15.8);
     if(u.body){
       /* Marcha humana: passada curta, joelho em recuperação e braços junto ao tronco.
          O movimento é deliberadamente contido para o fato espacial não parecer um macaco. */
