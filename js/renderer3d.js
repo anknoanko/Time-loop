@@ -1,5 +1,5 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 17.1 — ASTRONAUTA EVA + VISEIRA INTEGRADA + TORUS ADAPTATIVOS
-   Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 17.2 — ASTRONAUTA EVA ALINHADO COM AS PLATAFORMAS
+   Corrige a altura visual do astronauta para alinhar as botas com a superfície das plataformas. Preserva física, colisões, controlos e ecos.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
 'use strict';
@@ -320,7 +320,7 @@ function init() {
       u.impactRing.material.opacity=fade*fade*(u.ghost?.62:.48);
       u.impactRing.visible=progress<.985;
     }
-    g.position.set(e.x+e.w/2,H-e.y-e.h/2+1+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
+    g.position.set(e.x+e.w/2,H-e.y-e.h/2+32+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     /* Perfil lateral: a frente do capacete aponta sempre para o movimento.
        Rodamos o conjunto em profundidade em vez de espelhar uma figura frontal. */
     g.scale.set(1.68,1.68,1.68); /* escala apenas visual; colisões continuam no motor 2D */
