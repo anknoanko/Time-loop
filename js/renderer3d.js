@@ -52,37 +52,41 @@ function init() {
   function canvasTex(w,h,draw){var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));var t=new T.CanvasTexture(c);if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;return t;}
   function radial(x,cx,cy,r,a,b){var g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,6.29);x.fill();}
   var bg=canvasTex(W,H,function(x){
-    var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#050817');g.addColorStop(.48,'#111b45');g.addColorStop(1,'#32164d');x.fillStyle=g;x.fillRect(0,0,W,H);
-    radial(x,235,180,360,'rgba(39,125,255,.32)','rgba(39,125,255,0)');radial(x,760,380,360,'rgba(218,54,190,.25)','rgba(218,54,190,0)');radial(x,500,270,300,'rgba(0,220,220,.13)','rgba(0,220,220,0)');
-    for(var q=0;q<42;q++){x.strokeStyle=q%2?'rgba(89,151,255,.055)':'rgba(255,87,205,.04)';x.lineWidth=1;x.beginPath();x.ellipse(480,250+q*7,180+q*13,8+q%4*3,-.13,0,6.29);x.stroke();}
-    for(var b=0;b<18;b++){var bx=b*58-8,bh=35+(b*47)%120;x.fillStyle='rgba(8,15,43,.86)';x.fillRect(bx,H-bh,43,bh);x.fillRect(bx+8,H-bh-12,27,12);for(var wy=H-bh+8;wy<H-5;wy+=13){x.fillStyle=(b+wy)%3?'rgba(69,190,255,.32)':'rgba(255,91,209,.38)';x.fillRect(bx+7+((wy/13|0)%3)*9,wy,4,3);}}
-    for(var i=0;i<300;i++){var a=.18+(i%9)/12;x.fillStyle='rgba(220,239,255,'+a+')';x.fillRect((i*389)%W,(i*211)%H,i%13?1:2,i%13?1:2);}
-    radial(x,775,175,155,'rgba(108,192,255,.32)','rgba(108,192,255,0)');var p=x.createRadialGradient(744,145,5,775,175,95);p.addColorStop(0,'#e3faff');p.addColorStop(.38,'#6aa8ee');p.addColorStop(.75,'#344b9c');p.addColorStop(1,'#111735');x.fillStyle=p;x.beginPath();x.arc(775,175,78,0,6.29);x.fill();
-    x.strokeStyle='rgba(151,213,255,.5)';x.lineWidth=7;x.beginPath();x.ellipse(775,175,137,31,-.24,-.35,3.5);x.stroke();
+    /* Universo profundo: nebulosas discretas, estrelas e um planeta distante. */
+    var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#030713');g.addColorStop(.52,'#09152d');g.addColorStop(1,'#17152f');x.fillStyle=g;x.fillRect(0,0,W,H);
+    radial(x,185,155,300,'rgba(48,105,205,.25)','rgba(48,105,205,0)');
+    radial(x,470,365,330,'rgba(119,49,151,.19)','rgba(119,49,151,0)');
+    radial(x,850,285,270,'rgba(24,118,151,.16)','rgba(24,118,151,0)');
+    /* Filamentos de nebulosa, com contraste baixo para não competir com o jogo. */
+    for(var q=0;q<24;q++){x.strokeStyle=q%2?'rgba(87,142,220,.045)':'rgba(194,104,220,.035)';x.lineWidth=2;x.beginPath();x.ellipse(390+q*5,215+q*3,245+q*4,25+q*2,-.34,0,6.29);x.stroke();}
+    /* Campo estelar em três escalas. */
+    for(var i=0;i<390;i++){var sx=(i*389)%W,sy=(i*211)%H,bright=.12+(i%11)/14,size=i%23===0?2:(i%5===0?1.5:1);x.fillStyle='rgba(218,235,255,'+bright+')';x.fillRect(sx,sy,size,size);}
+    for(var j=0;j<28;j++){var sx2=(j*173+31)%W,sy2=(j*97+19)%H;x.strokeStyle='rgba(184,221,255,.24)';x.lineWidth=1;x.beginPath();x.moveTo(sx2-3,sy2);x.lineTo(sx2+3,sy2);x.moveTo(sx2,sy2-3);x.lineTo(sx2,sy2+3);x.stroke();}
+    /* Planeta com atmosfera e anel orbital. */
+    radial(x,786,166,145,'rgba(72,159,230,.24)','rgba(72,159,230,0)');
+    var p=x.createRadialGradient(752,132,5,786,166,91);p.addColorStop(0,'#b7d8e8');p.addColorStop(.28,'#547fae');p.addColorStop(.68,'#263e72');p.addColorStop(1,'#10172f');x.fillStyle=p;x.beginPath();x.arc(786,166,73,0,6.29);x.fill();
+    x.save();x.translate(786,166);x.rotate(-.25);x.strokeStyle='rgba(141,198,235,.5)';x.lineWidth=5;x.beginPath();x.ellipse(0,0,124,27,0,Math.PI,Math.PI*2);x.stroke();x.strokeStyle='rgba(141,198,235,.2)';x.lineWidth=11;x.beginPath();x.ellipse(0,0,124,27,0,Math.PI,Math.PI*2);x.stroke();x.restore();
   });
   scene.background=bg;
   /* CAMADAS ATMOSFÉRICAS — parallax lento para dar profundidade sem mover a física. */
   var parallax=new T.Group();scene.add(parallax);
   function parallaxTex(kind){return canvasTex(1100,H,function(x){
     if(kind===0){
-      var haze=x.createLinearGradient(0,190,0,H);haze.addColorStop(0,'rgba(48,91,150,0)');haze.addColorStop(1,'rgba(13,28,66,.42)');
-      x.fillStyle=haze;x.fillRect(0,0,1100,H);
-      x.beginPath();x.moveTo(0,H);
-      for(var i=0;i<=1100;i+=8){var y=330+Math.sin(i*.009)*35+Math.sin(i*.021)*13;x.lineTo(i,y);}
-      x.lineTo(1100,H);x.closePath();x.fillStyle='rgba(35,65,112,.35)';x.fill();
-      x.strokeStyle='rgba(105,174,255,.16)';x.lineWidth=2;x.stroke();
+      /* Nebulosa distante em camada lenta. */
+      radial(x,250,265,260,'rgba(49,102,190,.16)','rgba(49,102,190,0)');
+      radial(x,770,310,300,'rgba(132,53,158,.13)','rgba(132,53,158,0)');
+      x.strokeStyle='rgba(117,169,231,.12)';x.lineWidth=2;
+      for(var i=0;i<8;i++){x.beginPath();x.ellipse(520,260+i*12,250+i*17,22+i*3,-.2,0,6.29);x.stroke();}
+      for(var s=0;s<55;s++){x.fillStyle='rgba(197,224,255,'+(.12+(s%4)*.045)+')';x.fillRect((s*137)%1100,(s*83)%H,s%9===0?2:1,s%9===0?2:1);}
     }else{
-      for(var b=0;b<25;b++){
-        var bx=b*48-8,bh=45+(b*71)%150;
-        x.fillStyle='rgba(8,19,48,.46)';x.fillRect(bx,H-bh,39,bh);
-        x.fillStyle='rgba(72,137,205,.12)';x.fillRect(bx+4,H-bh-5,31,5);
-        for(var wy=H-bh+10;wy<H-8;wy+=17){
-          x.fillStyle=(b+wy)%4?'rgba(63,199,255,.22)':'rgba(255,91,205,.2)';
-          x.fillRect(bx+7+((wy/17|0)%3)*9,wy,3,5);
-        }
+      /* Silhuetas de rochas espaciais e destroços orbitais, não edifícios. */
+      for(var b=0;b<13;b++){
+        var bx=b*91+((b*37)%24),by=300+(b*43)%150,r=13+(b*17)%28;
+        x.fillStyle='rgba(10,22,47,.42)';x.beginPath();
+        for(var a=0;a<8;a++){var ang=a*Math.PI/4,rr=r*(.78+((a+b)%3)*.12);var px=bx+Math.cos(ang)*rr,py=by+Math.sin(ang)*rr*.7;if(a===0)x.moveTo(px,py);else x.lineTo(px,py);}x.closePath();x.fill();
+        x.strokeStyle='rgba(100,153,206,.13)';x.lineWidth=1;x.stroke();
       }
-      var mist=x.createLinearGradient(0,280,0,H);mist.addColorStop(0,'rgba(20,46,90,0)');mist.addColorStop(1,'rgba(15,24,57,.34)');
-      x.fillStyle=mist;x.fillRect(0,0,1100,H);
+      var mist=x.createLinearGradient(0,270,0,H);mist.addColorStop(0,'rgba(13,30,62,0)');mist.addColorStop(1,'rgba(8,17,39,.28)');x.fillStyle=mist;x.fillRect(0,0,1100,H);
     }
   });}
   [0,1].forEach(function(kind){var tex=parallaxTex(kind);var layer=new T.Mesh(new T.PlaneGeometry(1100,H),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide}));layer.position.set(480,H/2,kind===0?-54:-49);parallax.add(layer);});
@@ -260,7 +264,7 @@ function init() {
       u.wasGrounded=ground;
     }
   }
-    var level=null,group=null,items=[],ghosts=[],player=null;
+  var level=null,group=null,items=[],ghosts=[],player=null;
   function build(L){if(group)group.traverse(function(o){if(o.isMesh){o.geometry.dispose();}if(o.isSprite&&o.material)o.material.dispose();});world.children.slice().forEach(function(c){c.traverse(function(o){if(o.isMesh)o.geometry.dispose();});world.remove(c);});level=L;items=[];ghosts=[];group=new T.Group();world.add(group);
     /* Plataformas: geometria da versão 2.5D estável. Não acrescentar camadas aqui. */
     for(var r=0;r<L.grid.length;r++)for(var c=0;c<L.grid[r].length;c++)if(L.grid[r][c]===1){
@@ -299,11 +303,13 @@ function init() {
       var disc=mesh(reactor,new T.CircleGeometry(174,64),new T.MeshBasicMaterial({color:0x10285a,transparent:true,opacity:.22,depthWrite:false}),0,0,-5);
       var outer=mesh(reactor,new T.TorusGeometry(190,3.5,12,120),new T.MeshBasicMaterial({color:0x36cfff,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
       var inner=mesh(reactor,new T.TorusGeometry(148,2.2,10,100),new T.MeshBasicMaterial({color:0xc34cff,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}),0,0,2);
+      var temporal=mesh(reactor,new T.TorusGeometry(112,1.35,8,96),new T.MeshBasicMaterial({color:0x9af7ff,transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false}),0,0,4);
+      temporal.scale.set(1,.34,1);
       var core=mesh(reactor,new T.CircleGeometry(92,64),new T.MeshBasicMaterial({color:0x2466bd,transparent:true,opacity:.13,depthWrite:false}),0,0,-2);
       var spokes=new T.Group();reactor.add(spokes);
       for(var sp=0;sp<12;sp++){var a=sp*Math.PI/6;var beam=mesh(spokes,new T.BoxGeometry(2,340,2),new T.MeshBasicMaterial({color:sp%2?0x3cecff:0xff59d6,transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false}),0,0,-1);beam.rotation.z=a;}
       halo(decor,480,266,430,0x246dff,.22);halo(decor,480,266,250,0x00dfff,.16);
-      add(reactor,function(o,game,t){o.rotation.z=t*.075;outer.rotation.z=-t*.12;inner.rotation.z=t*.19;spokes.rotation.z=-t*.035;core.material.opacity=.09+Math.sin(t*2.2)*.045;disc.material.opacity=.17+Math.sin(t*1.4)*.035;});
+      add(reactor,function(o,game,t){o.rotation.z=t*.075;outer.rotation.z=-t*.12;inner.rotation.z=t*.19;temporal.rotation.z=-t*.31;temporal.material.opacity=.32+Math.sin(t*2.6)*.16;spokes.rotation.z=-t*.035;core.material.opacity=.09+Math.sin(t*2.2)*.045;disc.material.opacity=.17+Math.sin(t*1.4)*.035;});
       /* Torres laterais com janelas iluminadas. */
       var towers=new T.Group();decor.add(towers);
       for(var side=0;side<2;side++){var tx=side?850:110;for(var tier=0;tier<5;tier++){var yy=110+tier*72,ww=side?70:82;
