@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 17.0 — ASTRONAUTA EVA + VISEIRA INTEGRADA
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 17.1 — ASTRONAUTA EVA + VISEIRA INTEGRADA + TORUS ADAPTATIVOS
    Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -12,17 +12,20 @@ else {
 }
 function init() {
   var T=window.THREE,W=960,H=544,renderer;
-  /* Qualidade adaptativa: reduz custo gráfico sem retirar ecos do ecrã. */
+  /* Qualidade adaptativa: torus reduzidos em mobile; sombras apenas em desktop. */
   var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'') || (navigator.maxTouchPoints||0)>1;
   var lowEnd=mobile && ((navigator.deviceMemory && navigator.deviceMemory<=3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency<=4));
   var Q={
     antialias:!lowEnd,
-    pixelRatio:lowEnd?1:1.25,
-    shadows:false,
+    pixelRatio:lowEnd?1:(mobile?1.35:1.25),
+    shadows:!mobile && !lowEnd,
     shadowMap:lowEnd?512:(mobile?768:1024),
     sphere:lowEnd?[8,6]:(mobile?[12,10]:[18,14]),
     cylinder:lowEnd?6:(mobile?8:12),
     torus:lowEnd?16:(mobile?24:32),
+    bigSeg:lowEnd?40:(mobile?64:120),
+    midSeg:lowEnd?36:(mobile?56:100),
+    smallSeg:lowEnd?24:(mobile?40:80),
     shards:lowEnd?10:(mobile?16:22),
     motes:lowEnd?12:(mobile?24:46)
   };
@@ -452,20 +455,20 @@ function init() {
       /* FENDA TEMPORAL: uma anomalia elíptica em profundidade, não um alvo radial plano. */
       var reactor=new T.Group();decor.add(reactor);at(reactor,590,245,-104);
       var disc=mesh(reactor,new T.CircleGeometry(132,64),new T.MeshBasicMaterial({color:0x100d2b,transparent:true,opacity:.58,depthWrite:false}),0,0,-8);
-      var outer=mesh(reactor,new T.TorusGeometry(158,5.2,12,120),new T.MeshBasicMaterial({color:0xd56cff,transparent:true,opacity:.78,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
+      var outer=mesh(reactor,new T.TorusGeometry(158,5.2,12,Q.bigSeg),new T.MeshBasicMaterial({color:0xd56cff,transparent:true,opacity:.78,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
       outer.scale.set(1.05,.68,1);
-      var shell=mesh(reactor,new T.TorusGeometry(137,2.4,8,112),new T.MeshBasicMaterial({color:0xffbd76,transparent:true,opacity:.64,blending:T.AdditiveBlending,depthWrite:false}),0,0,3);
+      var shell=mesh(reactor,new T.TorusGeometry(137,2.4,8,Q.midSeg),new T.MeshBasicMaterial({color:0xffbd76,transparent:true,opacity:.64,blending:T.AdditiveBlending,depthWrite:false}),0,0,3);
       shell.scale.set(.92,.56,1);
-      var inner=mesh(reactor,new T.TorusGeometry(104,3.2,10,100),new T.MeshBasicMaterial({color:0x62e8f0,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),0,0,6);
+      var inner=mesh(reactor,new T.TorusGeometry(104,3.2,10,Q.midSeg),new T.MeshBasicMaterial({color:0x62e8f0,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),0,0,6);
       inner.scale.set(1,.48,1);
-      var temporal=mesh(reactor,new T.TorusGeometry(77,1.7,8,96),new T.MeshBasicMaterial({color:0xff8dce,transparent:true,opacity:.76,blending:T.AdditiveBlending,depthWrite:false}),0,0,9);
+      var temporal=mesh(reactor,new T.TorusGeometry(77,1.7,8,Q.midSeg),new T.MeshBasicMaterial({color:0xff8dce,transparent:true,opacity:.76,blending:T.AdditiveBlending,depthWrite:false}),0,0,9);
       temporal.scale.set(.82,.36,1);
       var core=mesh(reactor,new T.CircleGeometry(72,64),new T.MeshBasicMaterial({color:0x070b20,transparent:true,opacity:.86,depthWrite:false}),0,0,1);
       var coreGlow=mesh(reactor,new T.CircleGeometry(38,48),new T.MeshBasicMaterial({color:0x9c4cff,transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false}),0,0,4);
       /* Bandas internas assimétricas: dão leitura de túnel, não de alvo plano. */
-      var tunnelA=mesh(reactor,new T.TorusGeometry(58,1.15,7,88),new T.MeshBasicMaterial({color:0xffd39b,transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false}),-8,3,12);
+      var tunnelA=mesh(reactor,new T.TorusGeometry(58,1.15,7,Q.smallSeg),new T.MeshBasicMaterial({color:0xffd39b,transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false}),-8,3,12);
       tunnelA.scale.set(.72,.36,1);tunnelA.rotation.z=.55;
-      var tunnelB=mesh(reactor,new T.TorusGeometry(43,1.35,7,80),new T.MeshBasicMaterial({color:0x72eff0,transparent:true,opacity:.52,blending:T.AdditiveBlending,depthWrite:false}),7,-4,14);
+      var tunnelB=mesh(reactor,new T.TorusGeometry(43,1.35,7,Q.smallSeg),new T.MeshBasicMaterial({color:0x72eff0,transparent:true,opacity:.52,blending:T.AdditiveBlending,depthWrite:false}),7,-4,14);
       tunnelB.scale.set(.58,.29,1);tunnelB.rotation.z=-.8;
       var orbit=new T.Group();reactor.add(orbit);
       for(var sp=0;sp<7;sp++){
@@ -473,8 +476,8 @@ function init() {
         var shard=mesh(orbit,new T.OctahedronGeometry(4+(sp%3)*1.5,0),new T.MeshBasicMaterial({color:sp%2?0x68f2ed:0xffa4dd,transparent:true,opacity:.86,blending:T.AdditiveBlending,depthWrite:false}),Math.cos(a)*rad,Math.sin(a)*rad*.43,10+(sp%2)*5);
         shard.rotation.z=a;
       }
-      var arcA=mesh(reactor,new T.TorusGeometry(184,1.1,6,96,Math.PI*1.25),new T.MeshBasicMaterial({color:0x64dff1,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}),0,0,-2);arcA.scale.set(1.12,.62,1);
-      var arcB=mesh(reactor,new T.TorusGeometry(196,1.1,6,96,Math.PI*1.05),new T.MeshBasicMaterial({color:0xffa45f,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false}),0,0,-1);arcB.scale.set(.88,.52,1);arcB.rotation.z=2.2;
+      var arcA=mesh(reactor,new T.TorusGeometry(184,1.1,6,Q.midSeg,Math.PI*1.25),new T.MeshBasicMaterial({color:0x64dff1,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}),0,0,-2);arcA.scale.set(1.12,.62,1);
+      var arcB=mesh(reactor,new T.TorusGeometry(196,1.1,6,Q.midSeg,Math.PI*1.05),new T.MeshBasicMaterial({color:0xffa45f,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false}),0,0,-1);arcB.scale.set(.88,.52,1);arcB.rotation.z=2.2;
       halo(decor,590,245,360,0x8e43d8,.22);halo(decor,590,245,210,0xff62bd,.13);
       add(reactor,function(o,game,t){
         o.rotation.z=Math.sin(t*.17)*.055;
@@ -536,9 +539,9 @@ function init() {
       add(columns,function(arr,game,t){arr.forEach(function(c,i){c.children[1].material.opacity=.48+Math.sin(t*3+i)*.22;c.children.forEach(function(o,j){if(j>1)o.position.y=-185+((j-2)*46+Math.sin(t*2+j)*8);});});});
       /* Anel orbital distante da estação: grande escala e profundidade no horizonte. */
       var stationRing=new T.Group();decor.add(stationRing);at(stationRing,480,335,-92);
-      var ringBack=mesh(stationRing,new T.TorusGeometry(310,3.2,8,120),new T.MeshBasicMaterial({color:0x8e9bbd,transparent:true,opacity:.23,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
+      var ringBack=mesh(stationRing,new T.TorusGeometry(310,3.2,8,Q.bigSeg),new T.MeshBasicMaterial({color:0x8e9bbd,transparent:true,opacity:.23,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
       ringBack.scale.set(1.45,.34,1);ringBack.rotation.z=-.12;
-      var ringLight=mesh(stationRing,new T.TorusGeometry(310,1.2,6,120),new T.MeshBasicMaterial({color:0xffb17b,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false}),0,0,2);
+      var ringLight=mesh(stationRing,new T.TorusGeometry(310,1.2,6,Q.bigSeg),new T.MeshBasicMaterial({color:0xffb17b,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false}),0,0,2);
       ringLight.scale.set(1.45,.34,1);ringLight.rotation.z=-.12;
       add(stationRing,function(o,game,t){ringLight.rotation.z=-.12+Math.sin(t*.12)*.025;ringLight.material.opacity=.2+Math.sin(t*1.1)*.1;});
       /* Fragmentos cristalinos suspensos. */
