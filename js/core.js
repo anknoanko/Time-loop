@@ -310,6 +310,7 @@
     resetMovers(lvl);
     if (lvl.key) lvl.key.got = false;
     (lvl.orbs || []).forEach(function (orb) { orb.got = false; });
+    (lvl.lasers || []).forEach(function (l) { l.firing = 0; });
     return createGame(lvl);
   }
 
