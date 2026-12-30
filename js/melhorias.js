@@ -228,8 +228,13 @@
   var b = document.createElement('button');
   b.type = 'button';
   b.textContent = '↶ sombra';
-  b.style.cssText = 'position:fixed;left:6px;bottom:106px;z-index:10000;padding:9px 12px;display:none;' +
-    'border-radius:20px;border:2px solid #8fffea;background:#142d4b;color:#fff;font:bold 14px monospace';
+  b.textContent = '↶';
+  b.setAttribute('aria-label', 'Apagar última sombra');
+  b.title = 'Apagar última sombra';
+  b.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
+    'height:58px;min-width:56px;flex:0 0 56px;padding:4px;display:none;' +
+    'border-radius:16px;border:2px solid #8fffea;background:#142d4b;color:#fff;font:bold 22px monospace;' +
+    'align-items:center;justify-content:center;touch-action:manipulation;';
   b.addEventListener('click', function () {
     if (!jogo || !jogo.ghosts.length) return;
     jogo.ghosts.pop(); caminhos.pop();
@@ -244,13 +249,39 @@
   reiniciar.type = 'button';
   reiniciar.textContent = '↻ sala';
   reiniciar.setAttribute('aria-label', 'Reiniciar sala');
-  reiniciar.style.cssText = 'position:fixed;left:112px;bottom:106px;z-index:10000;padding:9px 12px;display:none;' +
-    'border-radius:20px;border:2px solid #ffd18c;background:#302744;color:#fff;font:bold 14px monospace';
+  reiniciar.title = 'Reiniciar sala';
+  reiniciar.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
+    'height:58px;min-width:56px;flex:0 0 56px;padding:3px;display:none;' +
+    'border-radius:16px;border:2px solid #ffd18c;background:#302744;color:#fff;font:bold 12px monospace;' +
+    'align-items:center;justify-content:center;touch-action:manipulation;';
   reiniciar.addEventListener('click', function () {
     if (typeof window.TLRestartRoom === 'function') window.TLRestartRoom();
     reiniciar.blur();
   });
   document.body.appendChild(reiniciar);
+
+  /* Coloca os dois comandos na barra inferior, junto aos controlos do personagem. */
+  var barra = document.getElementById('time-loop-touchbar');
+  if (barra) {
+    barra.style.gap = '5px';
+    barra.style.paddingLeft = '8px';
+    barra.style.paddingRight = '8px';
+    Array.prototype.forEach.call(barra.querySelectorAll('button'), function (botao) {
+      botao.style.height = '58px';
+      botao.style.borderRadius = '15px';
+      botao.style.minWidth = botao.dataset.wide === '1' ? '50px' : '0';
+      botao.style.flex = botao.dataset.wide === '1' ? '0 0 50px' : '1 1 0';
+      botao.style.maxWidth = 'none';
+    });
+    var resetCiclo = barra.children[2];
+    if (resetCiclo) {
+      barra.insertBefore(b, resetCiclo);
+      barra.insertBefore(reiniciar, resetCiclo);
+    } else {
+      barra.appendChild(b);
+      barra.appendChild(reiniciar);
+    }
+  }
 
   var cv = document.createElement('canvas'), x = cv.getContext('2d');
   cv.width = 960; cv.height = 544;
@@ -262,8 +293,8 @@
     x.clearRect(0, 0, 960, 544);
     var base = document.getElementById('game');
     var ativo = jogo && base && !jogo.won && Date.now() - quando < 300;
-    b.style.display = ativo && jogo.ghosts.length ? 'block' : 'none';
-    reiniciar.style.display = ativo ? 'block' : 'none';
+    b.style.display = ativo && jogo.ghosts.length ? 'flex' : 'none';
+    reiniciar.style.display = ativo ? 'flex' : 'none';
     if (!ativo) return;
     cv.style.left = base.style.left; cv.style.top = base.style.top;
     cv.style.width = base.style.width; cv.style.height = base.style.height;
