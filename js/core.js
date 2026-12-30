@@ -147,7 +147,7 @@
       if (Math.abs(e.vx) < 0.05) e.vx = 0;
     }
 
-    // 3) Salto com buffer, coyote time e segundo salto no ar.
+        // 3) Salto com buffer, coyote time e segundo salto no ar.
     if (input.jumpPressed) e.jbuf = BUFFER;
     else if (e.jbuf > 0) e.jbuf--;
 
@@ -166,7 +166,6 @@
     }
 
     if (!input.jumpHeld && e.vy < -JUMPCUT) e.vy = -JUMPCUT;
-
     // 4) Gravidade.
     e.vy += GRAV;
     if (e.vy > MAXFALL) e.vy = MAXFALL;
