@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 15.2 — ASTRONAUTA EVA REFORÇADO
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 15.3 — FATO EVA + JETPACK MODULAR
    Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -114,7 +114,7 @@ function init() {
   function box(parent,x,y,w,h,d,col,glow,front,op){return mesh(parent,new T.BoxGeometry(w,h,d),mat(col,glow,op),x+w/2,H-y-h/2,(front||0)-d/2);}
   function halo(parent,x,y,size,col,op){var s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,opacity:op===undefined?.6:op,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,H-y,13);s.scale.set(size,size,1);parent.add(s);return s;}
   function panel(parent,x,y,w,h,col){box(parent,x,y,w,h,3,col,0,2);box(parent,x+3,y+3,w-6,2,2,0xbcecff,.35,4);}
-  /* UPGRADE 15.2 — astronauta EVA em perfil lateral com jetpack visível.
+  /* UPGRADE 15.3 — fato EVA integral com jetpack modular acoplado às costas.
      Mantém a API, a física e as coordenadas do TIME LOOP; só altera a representação. */
   function astronaut(ghost){
     var g=new T.Group(),op=ghost?.55:1,glow=ghost?.92:.22;
@@ -132,40 +132,49 @@ function init() {
       o.position.set(x,y,z);return o;
     }
     var pelvis=new T.Group();g.add(pelvis);
-    /* Mochila e propulsor: ficam salientes atrás do tronco no perfil lateral.
-       Os bocais duplos são visíveis e a chama sai para baixo e ligeiramente para trás. */
-    var pack=ell(g,6.2,9.2,4.8,ghost?0x168cae:0x344b68,-8,-1,0,.18);
-    var packLatch=part(g,new T.BoxGeometry(3,5,3),trim,0);packLatch.position.set(-12,-1,1);
-    /* Carcaça técnica da mochila: tampa, reforços, células e mangueiras. */
-    var packShell=part(g,new T.BoxGeometry(8.2,13.2,7.2),ghost?0x147f9c:0x263e5a,.18);
-    packShell.position.set(-8,-1,1);
-    var packTop=part(g,new T.BoxGeometry(7.4,2.1,7.5),ghost?0x59eaff:0x8298b0,.22);
-    packTop.position.set(-8,6.2,1.1);
+    /* Jetpack como módulo EXTERNO e independente, preso ao fato por arnês.
+       A mochila não faz parte da geometria das costas: existe uma folga visível
+       entre o tronco e a carcaça, ligada apenas por suportes mecânicos. */
+    var packRoot=new T.Group();
+    packRoot.position.set(-14.2,0,0);
+    g.add(packRoot);
+    var pack=ell(packRoot,6.2,9.2,4.8,ghost?0x168cae:0x344b68,0,-1,0,.18);
+    var packShell=part(packRoot,new T.BoxGeometry(8.2,13.2,7.2),ghost?0x147f9c:0x263e5a,.18);
+    packShell.position.set(0,-1,1);
+    var packTop=part(packRoot,new T.BoxGeometry(7.4,2.1,7.5),ghost?0x59eaff:0x8298b0,.22);
+    packTop.position.set(0,6.2,1.1);
     for(var pv=-1;pv<=1;pv+=2){
-      var packRail=part(g,new T.BoxGeometry(1.05,11.4,1.0),ghost?0x5bf4ff:0xa8b9cc,.2);
-      packRail.position.set(-8+pv*3.35,-1,4.65);
-      var cell=part(g,new T.BoxGeometry(2.25,4.0,1.0),ghost?0x29cbe8:0x385b79,.28);
-      cell.position.set(-8+pv*1.7,-1.4,4.95);
-      var nozzle=part(g,new T.CylinderGeometry(1.85,2.25,3.8,12),ghost?0x5deeff:0x9aafc4,.2);
-      nozzle.rotation.x=Math.PI/2;nozzle.position.set(-8+pv*2.35,-9.0,1.0);
-      var nozzleLip=part(g,new T.TorusGeometry(1.9,.42,7,16),ghost?0x9cffff:0xffad66,.5);
-      nozzleLip.position.set(-8+pv*2.35,-11.0,1.0);
-      var hose=part(g,new T.TorusGeometry(2.0,.48,6,16),ghost?0x2adff5:0x344d69,.18);
-      hose.scale.set(1.0,1.65,.55);hose.position.set(-12,-2.5,2.0);
+      var packRail=part(packRoot,new T.BoxGeometry(1.05,11.4,1.0),ghost?0x5bf4ff:0xa8b9cc,.2);
+      packRail.position.set(pv*3.35,-1,4.65);
+      var cell=part(packRoot,new T.BoxGeometry(2.25,4.0,1.0),ghost?0x29cbe8:0x385b79,.28);
+      cell.position.set(pv*1.7,-1.4,4.95);
+      var nozzle=part(packRoot,new T.CylinderGeometry(1.85,2.25,3.8,12),ghost?0x5deeff:0x9aafc4,.2);
+      nozzle.rotation.x=Math.PI/2;nozzle.position.set(pv*2.35,-9.0,1.0);
+      var nozzleLip=part(packRoot,new T.TorusGeometry(1.9,.42,7,16),ghost?0x9cffff:0xffad66,.5);
+      nozzleLip.position.set(pv*2.35,-11.0,1.0);
+      var tank=part(packRoot,new T.CylinderGeometry(1.45,1.65,8.4,12),ghost?0x1b9fbb:0x506a85,.2);
+      tank.rotation.z=Math.PI/2;tank.position.set(pv*4.9,-1.2,1.8);
+      var tankCap=part(packRoot,new T.SphereGeometry(1.55,10,8),ghost?0x77faff:0xa8b9ca,.25);
+      tankCap.position.set(pv*4.9,-5.5,1.8);
     }
-    var packBadge=part(g,new T.BoxGeometry(3.2,2.2,.5),ghost?0x8fffff:0x55d8ed,.65);
-    packBadge.position.set(-8,1.4,5.2);
-    var packSpine=part(g,new T.BoxGeometry(2.0,15.2,2.0),ghost?0x72f6ff:0xb1c3d4,.2);
-    packSpine.position.set(-8,-1,5.2);
-    var packWarning=part(g,new T.BoxGeometry(4.5,1.15,.35),ghost?0xb5ffff:0xffb45e,.35);
-    packWarning.position.set(-8,-4.8,5.45);
-    for(var tankSide=-1;tankSide<=1;tankSide+=2){
-      var tank=part(g,new T.CylinderGeometry(1.45,1.65,8.4,12),ghost?0x1b9fbb:0x506a85,.2);
-      tank.rotation.z=Math.PI/2;tank.position.set(-8+tankSide*4.9,-1.2,1.8);
-      var tankCap=part(g,new T.SphereGeometry(1.55,10,8),ghost?0x77faff:0xa8b9ca,.25);
-      tankCap.position.set(-8+tankSide*4.9,-5.5,1.8);
+    var packBadge=part(packRoot,new T.BoxGeometry(3.2,2.2,.5),ghost?0x8fffff:0x55d8ed,.65);
+    packBadge.position.set(0,1.4,5.2);
+    var packSpine=part(packRoot,new T.BoxGeometry(2.0,15.2,2.0),ghost?0x72f6ff:0xb1c3d4,.2);
+    packSpine.position.set(0,-1,5.2);
+    var packWarning=part(packRoot,new T.BoxGeometry(4.5,1.15,.35),ghost?0xb5ffff:0xffb45e,.35);
+    packWarning.position.set(0,-4.8,5.45);
+    /* Dois suportes rígidos e duas cintas: deixam claro que é equipamento acoplado. */
+    for(var mountSide=-1;mountSide<=1;mountSide+=2){
+      var mountArm=part(packRoot,new T.BoxGeometry(7.2,1.35,1.45),ghost?0x59eaff:0x91a7bd,.2);
+      mountArm.position.set(4.0,mountSide*4.1,1.8);
+      var mountClamp=part(packRoot,new T.BoxGeometry(2.0,2.8,2.0),ghost?0x9affff:0x526b84,.22);
+      mountClamp.position.set(7.2,mountSide*4.1,2.0);
+      var strap=part(packRoot,new T.BoxGeometry(1.0,5.4,.7),ghost?0x43e9ff:0x202f43,.18);
+      strap.position.set(6.7,mountSide*1.7,4.6);
     }
-    ell(g,2.8,2.8,2.4,ghost?0x6fffff:0x4bdfff,-8,-8,0,.9);
+    var packLatch=part(packRoot,new T.BoxGeometry(3,5,3),trim,0);
+    packLatch.position.set(7.4,0,1);
+    ell(packRoot,2.8,2.8,2.4,ghost?0x6fffff:0x4bdfff,0,-8,0,.9);
     /* Anca e tronco separados para permitir inclinação */
     ell(pelvis,6.8,5.2,5.0,ghost?0x45d9ed:0xd9e5ef,0,-5,0,.2);
     var torso=new T.Group();pelvis.add(torso);torso.position.set(0,0,0);
@@ -302,7 +311,7 @@ function init() {
     var ring=part(g,new T.TorusGeometry(11,ghost?1.05:.65,6,Q.torus),ghost?0x43f4ff:0x5abfff,ghost?.9:.35);
     /* Jetpack visual: chama física em camadas, orientada para baixo.
        Não aplica força nem altera a velocidade do jogador — é apenas animação. */
-    var flame=new T.Group();flame.position.set(-8,-17,0);g.add(flame);
+    var flame=new T.Group();flame.position.set(0,-17,0);packRoot.add(flame);
     function jetCone(radius,height,color,opacity){
       var material=new T.MeshBasicMaterial({color:color,transparent:true,opacity:opacity,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
       var cone=new T.Mesh(new T.ConeGeometry(radius,height,Math.max(7,Q.cylinder),1,true),material);
@@ -350,7 +359,7 @@ function init() {
     g.position.set(e.x+e.w/2,H-e.y-e.h/2+1+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     /* Perfil lateral: a frente do capacete aponta sempre para o movimento.
        Rodamos o conjunto em profundidade em vez de espelhar uma figura frontal. */
-    g.scale.set(1.46,1.46,1.46); /* escala apenas visual; colisões continuam no motor 2D */
+    g.scale.set(1.52,1.52,1.52); /* escala apenas visual; colisões continuam no motor 2D */
     g.rotation.y=vx<-.1?-Math.PI/2:Math.PI/2;
     if(u.body){
       /* Marcha humana: passada curta, joelho em recuperação e braços junto ao tronco.
