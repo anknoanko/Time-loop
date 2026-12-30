@@ -1,8 +1,6 @@
 /* TIME LOOP - melhorias.js (carregar depois de core.js e antes de main.js) */
 (function () {
   'use strict';
-  if (window.__TLMelhoriasInstalled) return;
-  window.__TLMelhoriasInstalled = true;
   var Core = window.TLCore;
   if (!Core) return;
 
@@ -39,7 +37,7 @@
   var b = document.createElement('button');
   b.type = 'button';
   b.textContent = '♪';
-  b.style.cssText = 'position:fixed;right:6px;bottom:106px;width:40px;height:40px;z-index:10000;' +
+  b.style.cssText = 'position:fixed;right:62px;top:10px;width:40px;height:40px;z-index:10000;' +
     'border-radius:50%;border:2px solid #65eaff;background:#142d4b;color:#fff;font:bold 20px monospace;';
   b.addEventListener('click', function () {
     var s = window.save;
@@ -249,7 +247,7 @@
   /* Botão separado para reiniciar a sala inteira, ao lado do botão das sombras. */
   var reiniciar = document.createElement('button');
   reiniciar.type = 'button';
-  reiniciar.textContent = '↻ sala';
+  reiniciar.textContent = '↻';
   reiniciar.setAttribute('aria-label', 'Reiniciar sala');
   reiniciar.title = 'Reiniciar sala';
   reiniciar.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
@@ -290,19 +288,15 @@
     Array.prototype.forEach.call(barra.querySelectorAll('button'), function (botao) {
       var movimento = botao === esquerda || botao === direita;
       var largo = botao === resetCiclo || botao === b || botao === reiniciar;
-      var eSalto = botao === salto;
-      /* O salto fica com uma área tátil maior para responder melhor no telemóvel. */
-      var largura = eSalto ? 60 : (movimento ? 42 : (largo ? 46 : 48));
-      botao.style.height = eSalto ? '58px' : '46px';
-      botao.style.borderRadius = eSalto ? '16px' : '13px';
-      botao.style.minWidth = largura + 'px';
-      botao.style.width = largura + 'px';
-      botao.style.flex = '0 0 ' + largura + 'px';
-      botao.style.maxWidth = largura + 'px';
+      botao.style.height = '46px';
+      botao.style.borderRadius = '13px';
+      botao.style.minWidth = movimento ? '42px' : (largo ? '46px' : '48px');
+      botao.style.width = movimento ? '42px' : (largo ? '46px' : '48px');
+      botao.style.flex = movimento ? '0 0 42px' : '0 0 ' + (largo ? '46px' : '48px');
+      botao.style.maxWidth = movimento ? '42px' : '48px';
       botao.style.boxSizing = 'border-box';
-      botao.style.touchAction = 'manipulation';
-      botao.style.webkitTapHighlightColor = 'transparent';
-      botao.style.userSelect = 'none';
+      if (botao === reiniciar) botao.style.setProperty('font-size', '12px', 'important');
+      else if (botao === b) botao.style.setProperty('font-size', '22px', 'important');
     });
     return true;
   }
