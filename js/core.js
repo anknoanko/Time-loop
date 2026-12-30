@@ -161,9 +161,8 @@
         e.coyote = 0;
         e.onGround = false;
         e.standingOn = null;
-        e.jumpsUsed = canGroundJump ? 1 : e.jumpsUsed + 1;
+        e.jumpsUsed = canGroundJump ? 1 : Math.max(e.jumpsUsed, 1) + 1;
       }
-    }
 
     if (!input.jumpHeld && e.vy < -JUMPCUT) e.vy = -JUMPCUT;
 
