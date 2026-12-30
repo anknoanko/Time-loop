@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 13.0 — NEBULOSA PROFUNDA + ARQUITETURA ESPACIAL
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 14.0 — UNIVERSO ASTRONÓMICO + MARCHA HUMANA
    Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -61,7 +61,7 @@ function init() {
     /* Filamentos largos e irregulares em vez da grelha orbital repetida. */
     for(var q=0;q<34;q++){var yy=145+q*7;x.beginPath();x.moveTo(-30,yy+Math.sin(q*.7)*22);x.bezierCurveTo(210,yy-75+Math.cos(q)*18,560,yy+95,1000,yy-42+Math.sin(q*.4)*35);x.strokeStyle=q%3===0?'rgba(255,143,199,.075)':(q%3===1?'rgba(105,157,255,.065)':'rgba(238,179,112,.045)');x.lineWidth=q%7===0?3:1.4;x.stroke();}
     /* Estrelas em profundidade e pequenas constelações. */
-    for(var i=0;i<520;i++){var sx=(i*389)%W,sy=(i*211)%H,bright=.12+(i%13)/17,size=i%37===0?2.5:(i%6===0?1.6:1);x.fillStyle='rgba(232,239,255,'+bright+')';x.fillRect(sx,sy,size,size);}
+    for(var i=0;i<980;i++){var sx=(i*389+((i*17)%53))%W,sy=(i*211+((i*29)%47))%H,bright=.10+(i%17)/19,size=i%53===0?2.8:(i%9===0?1.8:1);x.fillStyle='rgba(232,239,255,'+bright+')';x.fillRect(sx,sy,size,size);if(i%53===0){x.strokeStyle='rgba(206,226,255,.32)';x.lineWidth=.8;x.beginPath();x.moveTo(sx-4,sy);x.lineTo(sx+4,sy);x.moveTo(sx,sy-4);x.lineTo(sx,sy+4);x.stroke();}}
     for(var j=0;j<20;j++){var sx2=(j*173+31)%W,sy2=(j*97+19)%H;x.strokeStyle='rgba(255,220,192,.27)';x.lineWidth=1;x.beginPath();x.moveTo(sx2-4,sy2);x.lineTo(sx2+4,sy2);x.moveTo(sx2,sy2-4);x.lineTo(sx2,sy2+4);x.stroke();}
     /* Planeta gigante parcialmente fora do enquadramento, com terminador e anéis. */
     radial(x,828,165,190,'rgba(255,174,116,.19)','rgba(255,174,116,0)');
@@ -69,6 +69,18 @@ function init() {
     x.save();x.translate(833,168);x.rotate(-.28);x.strokeStyle='rgba(236,190,174,.48)';x.lineWidth=8;x.beginPath();x.ellipse(0,0,174,35,0,Math.PI,Math.PI*2);x.stroke();x.strokeStyle='rgba(126,161,205,.38)';x.lineWidth=5;x.beginPath();x.ellipse(0,0,174,35,0,0,Math.PI);x.stroke();x.restore();
     /* Pequena lua quente para quebrar a simetria cromática. */
     var moon=x.createRadialGradient(125,360,2,145,378,42);moon.addColorStop(0,'#f7d8b2');moon.addColorStop(.55,'#8e7189');moon.addColorStop(1,'rgba(33,34,62,0)');x.fillStyle=moon;x.beginPath();x.arc(145,378,42,0,6.29);x.fill();
+    /* Via Láctea estilizada: faixa galáctica diagonal com poeira estelar e braços espirais. */
+    x.save();x.translate(470,248);x.rotate(-.34);
+    var milky=x.createLinearGradient(-500,-90,500,110);milky.addColorStop(0,'rgba(92,105,185,0)');milky.addColorStop(.28,'rgba(104,120,196,.05)');milky.addColorStop(.52,'rgba(206,154,213,.19)');milky.addColorStop(.72,'rgba(106,145,211,.07)');milky.addColorStop(1,'rgba(92,105,185,0)');
+    x.fillStyle=milky;x.fillRect(-520,-110,1040,220);
+    for(var dust=0;dust<240;dust++){var dx=((dust*83)%980)-490,dy=Math.sin(dust*1.7)*48+Math.cos(dust*.31)*18;x.fillStyle=dust%4===0?'rgba(255,208,224,.23)':'rgba(173,190,255,.12)';x.fillRect(dx,dy,1+(dust%3),1+(dust%2));}
+    for(var arm=0;arm<2;arm++){x.beginPath();for(var a=0;a<170;a++){var ang=a*.075+arm*Math.PI,r=8+a*1.42,px=Math.cos(ang)*r,py=Math.sin(ang)*r*.48;if(a===0)x.moveTo(px,py);else x.lineTo(px,py);}x.strokeStyle=arm?'rgba(255,178,222,.19)':'rgba(133,190,255,.18)';x.lineWidth=7;x.stroke();}
+    radial(x,0,0,34,'rgba(255,232,218,.32)','rgba(255,232,218,0)');x.restore();
+    /* Planetas adicionais em planos distantes, com iluminação e terminador. */
+    var worlds=[{x:112,y:132,r:30,light:'#c9e6f4',mid:'#647ca5',dark:'#182442'},{x:650,y:420,r:19,light:'#e6c6a5',mid:'#8b617c',dark:'#252342'},{x:390,y:70,r:12,light:'#b8e4df',mid:'#527d91',dark:'#17243d'}];
+    worlds.forEach(function(w,idx){var pg=x.createRadialGradient(w.x-w.r*.35,w.y-w.r*.4,1,w.x+w.r*.2,w.y+w.r*.1,w.r*1.45);pg.addColorStop(0,w.light);pg.addColorStop(.48,w.mid);pg.addColorStop(1,w.dark);x.fillStyle=pg;x.beginPath();x.arc(w.x,w.y,w.r,0,6.29);x.fill();x.strokeStyle=idx===0?'rgba(172,216,255,.2)':'rgba(245,198,213,.16)';x.lineWidth=1;x.beginPath();x.arc(w.x,w.y,w.r,0,6.29);x.stroke();});
+    /* Pequeno enxame de estrelas brilhantes e aglomerados, para escala astronómica. */
+    for(var cl=0;cl<7;cl++){var cx=55+cl*137,cy=42+(cl*71)%420;radial(x,cx,cy,34,'rgba(130,167,255,.09)','rgba(130,167,255,0)');for(var cs=0;cs<18;cs++){var aa=cs*2.399,rr=5+(cs%6)*4;x.fillStyle='rgba(230,239,255,'+(.18+(cs%5)*.1)+')';x.fillRect(cx+Math.cos(aa)*rr,cy+Math.sin(aa)*rr,cs%7===0?2:1,cs%7===0?2:1);}}
   });
   scene.background=bg;
   /* CAMADAS ATMOSFÉRICAS — parallax lento para dar profundidade sem mover a física. */
@@ -80,7 +92,7 @@ function init() {
       radial(x,770,310,300,'rgba(132,53,158,.13)','rgba(132,53,158,0)');
       x.strokeStyle='rgba(117,169,231,.12)';x.lineWidth=2;
       for(var i=0;i<8;i++){x.beginPath();x.ellipse(520,260+i*12,250+i*17,22+i*3,-.2,0,6.29);x.stroke();}
-      for(var s=0;s<55;s++){x.fillStyle='rgba(197,224,255,'+(.12+(s%4)*.045)+')';x.fillRect((s*137)%1100,(s*83)%H,s%9===0?2:1,s%9===0?2:1);}
+      for(var s=0;s<125;s++){x.fillStyle='rgba(197,224,255,'+(.10+(s%6)*.045)+')';x.fillRect((s*137)%1100,(s*83)%H,s%13===0?2:1,s%13===0?2:1);}
     }else{
       /* Silhuetas de rochas espaciais e destroços orbitais, não edifícios. */
       for(var b=0;b<13;b++){
@@ -143,11 +155,11 @@ function init() {
     var helmetRim=part(head,new T.TorusGeometry(8.7,.8,8,28),trim,.55);helmetRim.position.set(0,0,1.5);
     /* Articulações dos braços: ombro -> cotovelo -> mão */
     function makeArm(side){
-      var shoulder=new T.Group();shoulder.position.set(side*7,8,0);torso.add(shoulder);
-      capsule(shoulder,2.5,2.8,8,suit,0,-4,0);
+      var shoulder=new T.Group();shoulder.position.set(side*6.5,8,0);torso.add(shoulder);
+      capsule(shoulder,2.15,2.4,8,suit,0,-4,0);
       ell(shoulder,2.8,2.8,2.6,trim,0,-8,1,.25);
       var elbow=new T.Group();elbow.position.set(0,-8,1);shoulder.add(elbow);
-      capsule(elbow,2.0,2.2,6,suit,0,-3,0);
+      capsule(elbow,1.8,2.0,7,suit,0,-3.5,0);
       ell(elbow,2.6,2.6,2.4,ghost?0x65faff:0xffbd83,0,-6,1,.15);
       ell(elbow,2.4,2.5,2.2,ghost?0x9fffff:0xffbd83,0,-8.2,1,.1);
       return {shoulder:shoulder,elbow:elbow};
@@ -156,11 +168,11 @@ function init() {
     /* Pernas com joelho e bota independentes */
     function makeLeg(side){
       var hip=new T.Group();hip.position.set(side*3,-7,0);pelvis.add(hip);
-      capsule(hip,2.8,3.0,8,ghost?0x5eddec:0x8f3f52,0,-4,0);
+      capsule(hip,2.45,2.7,9,ghost?0x5eddec:0x8f3f52,0,-4.5,0);
       ell(hip,3,3,2.8,trim,0,-8,1,.2);
       var knee=new T.Group();knee.position.set(0,-8,0);hip.add(knee);
       ell(knee,2.9,2.9,2.7,ghost?0x7ffaff:0xffc9a8,0,0,1,.1);
-      capsule(knee,2.0,2.3,7,ghost?0x5eddec:0xffc9a8,0,-4,0);
+      capsule(knee,1.9,2.05,8,ghost?0x5eddec:0xffc9a8,0,-4,0);
       var boot=new T.Group();boot.position.set(0,-8,1);knee.add(boot);
       var bootMesh=part(boot,new T.SphereGeometry(1,Q.sphere[0],Q.sphere[1]),ghost?0x9fffff:0x314766,.12);
       bootMesh.scale.set(3.9,2.5,4.5);bootMesh.position.set(1,-.4,1.1);
@@ -209,19 +221,20 @@ function init() {
     g.position.set(e.x+e.w/2,H-e.y-e.h/2+1+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     g.scale.x=vx<-.1?-1:1;
     if(u.body){
-      /* Corrida: pernas em oposição, joelhos dobram na recuperação. */
-      var stride=run*speed;
+      /* Marcha humana: passada curta, joelho em recuperação e braços junto ao tronco.
+         O movimento é deliberadamente contido para o fato espacial não parecer um macaco. */
+      var stride=run*speed,stepA=Math.max(0,Math.sin(phase)),stepB=Math.max(0,Math.sin(phase+Math.PI));
       if(ground&&speed>.08){
-        u.legs[0].hip.rotation.z=stride*.72;
-        u.legs[1].hip.rotation.z=-stride*.72;
-        u.legs[0].knee.rotation.z=Math.max(0,-stride)*.95;
-        u.legs[1].knee.rotation.z=Math.max(0,stride)*.95;
-        u.legs[0].boot.rotation.z=-Math.max(0,stride)*.24;
-        u.legs[1].boot.rotation.z=-Math.max(0,-stride)*.24;
-        u.arms[0].shoulder.rotation.z=-stride*.62;
-        u.arms[1].shoulder.rotation.z=stride*.62;
-        u.arms[0].elbow.rotation.z=.35+Math.max(0,stride)*.3;
-        u.arms[1].elbow.rotation.z=.35+Math.max(0,-stride)*.3;
+        u.legs[0].hip.rotation.z=stride*.34;
+        u.legs[1].hip.rotation.z=-stride*.34;
+        u.legs[0].knee.rotation.z=.06+stepB*.48;
+        u.legs[1].knee.rotation.z=.06+stepA*.48;
+        u.legs[0].boot.rotation.z=-stride*.13-stepB*.08;
+        u.legs[1].boot.rotation.z=stride*.13-stepA*.08;
+        u.arms[0].shoulder.rotation.z=-stride*.23-.06;
+        u.arms[1].shoulder.rotation.z=stride*.23+.06;
+        u.arms[0].elbow.rotation.z=.18+stepA*.12;
+        u.arms[1].elbow.rotation.z=.18+stepB*.12;
       }else if(rising){
         u.legs[0].hip.rotation.z=-.42;u.legs[1].hip.rotation.z=.48;
         u.legs[0].knee.rotation.z=.72;u.legs[1].knee.rotation.z=.82;
@@ -243,12 +256,12 @@ function init() {
         u.arms[0].elbow.rotation.z=.28;u.arms[1].elbow.rotation.z=.28;
       }
       var impact=u.landPulse||0;
-      u.body.rotation.z=ground?Math.sin(phase)*.025*speed:Math.max(-.14,Math.min(.14,vx*.018));
+      u.body.rotation.z=ground?Math.sin(phase)*.012*speed:Math.max(-.10,Math.min(.10,vx*.012));
       u.body.scale.y=1-impact*.18;
       u.body.scale.x=1+impact*.09;
-      u.torso.rotation.z=ground?-.08*speed+Math.sin(phase)*.035*speed:rising?-.18:falling?.12:0;
-      u.head.rotation.z=ground?Math.sin(t*2.4)*.025:rising?-.12:falling?.1:0;
-      u.head.position.y=14+(ground?Math.sin(phase*2)*.35*speed:0)-impact*1.5;
+      u.torso.rotation.z=ground?-.045*speed+Math.sin(phase)*.018*speed:rising?-.14:falling?.09:0;
+      u.head.rotation.z=ground?Math.sin(t*2.4)*.012:rising?-.10:falling?.08:0;
+      u.head.position.y=14+(ground?Math.sin(phase*2)*.16*speed:0)-impact*1.2;
       u.ring.rotation.z=t*(u.ghost?1.2:.45);
       if(u.ghost)u.ring.material.opacity=.68+.18*Math.sin(t*5);
       /* Cachecol responde à velocidade e à direção vertical. */
