@@ -288,13 +288,19 @@
     Array.prototype.forEach.call(barra.querySelectorAll('button'), function (botao) {
       var movimento = botao === esquerda || botao === direita;
       var largo = botao === resetCiclo || botao === b || botao === reiniciar;
-      botao.style.height = '46px';
-      botao.style.borderRadius = '13px';
-      botao.style.minWidth = movimento ? '42px' : (largo ? '46px' : '48px');
-      botao.style.width = movimento ? '42px' : (largo ? '46px' : '48px');
-      botao.style.flex = movimento ? '0 0 42px' : '0 0 ' + (largo ? '46px' : '48px');
-      botao.style.maxWidth = movimento ? '42px' : '48px';
+      var eSalto = botao === salto;
+      /* O salto fica com uma área tátil maior para responder melhor no telemóvel. */
+      var largura = eSalto ? 60 : (movimento ? 42 : (largo ? 46 : 48));
+      botao.style.height = eSalto ? '58px' : '46px';
+      botao.style.borderRadius = eSalto ? '16px' : '13px';
+      botao.style.minWidth = largura + 'px';
+      botao.style.width = largura + 'px';
+      botao.style.flex = '0 0 ' + largura + 'px';
+      botao.style.maxWidth = largura + 'px';
       botao.style.boxSizing = 'border-box';
+      botao.style.touchAction = 'manipulation';
+      botao.style.webkitTapHighlightColor = 'transparent';
+      botao.style.userSelect = 'none';
     });
     return true;
   }
