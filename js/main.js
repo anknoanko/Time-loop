@@ -21,6 +21,8 @@ var touchDevice=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0);
 var touchBar=null;
 var DPR=Math.min(window.devicePixelRatio||1,2), SCALEX=1, SCALEY=1;
 var touchButtons=[];
+/* Rastreia cada dedo para nunca deixar um controlo preso. */
+var touchPointers={};
 function isFullScreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('tl-pseudo-fullscreen'));}
 canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 function resize(){
@@ -167,6 +169,7 @@ function makeTouchBar(){
         return;
       }
 
+      touchPointers[e.pointerId]=control;
       if(control==='jump'&&!held.jump){jumpEdge=true;touchJumpGrace=0;}
       held[control]=true;
     });
@@ -174,10 +177,7 @@ function makeTouchBar(){
     function up(e){
       e.preventDefault();
       e.stopPropagation();
-      if(control!=='rst'){
-        held[control]=false;
-        if(control==='jump')touchJumpGrace=12;
-      }
+      releaseTouchPointer(e);
     }
 
     b.addEventListener('pointerup',up);
@@ -198,6 +198,22 @@ function makeTouchBar(){
 
 makeTouchBar();
 
+/* Captura global de segurança: mesmo que o Android perca o evento no botão,
+   libertamos o dedo quando o pointerup/cancel chega à janela. */
+function releaseTouchPointer(e){
+  var control=touchPointers[e.pointerId];
+  if(!control)return;
+  delete touchPointers[e.pointerId];
+  var another=false;
+  for(var id in touchPointers){if(touchPointers[id]===control){another=true;break;}}
+  if(!another){
+    held[control]=false;
+    if(control==='jump')touchJumpGrace=12;
+  }
+}
+window.addEventListener('pointerup',releaseTouchPointer,true);
+window.addEventListener('pointercancel',releaseTouchPointer,true);
+
 document.addEventListener('contextmenu',function(e){
   var target=e.target;
   if(target&&target.closest&&target.closest('#time-loop-touchbar')){
@@ -215,7 +231,7 @@ document.addEventListener('selectstart',function(e){
 },true);
 
 function hit(b,p){return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;}
-function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;touchJumpGrace=0;}
+function releaseAll(){ptrBtn={};touchPointers={};held.left=held.right=held.jump=false;jumpEdge=false;touchJumpGrace=0;}
 window.addEventListener('blur',releaseAll);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
 function sfx(n){if(window.AudioSys&&save.opts.sound){try{AudioSys.sfx(n);}catch(e){}}}
@@ -243,13 +259,6 @@ function startSelect(){state='select';releaseAll();}
 function startPlay(i){freshGame(i);}
 function quitMenu(){state='menu';releaseAll();}
 function restart(){if(state==='play'&&game)game.loopT=game.level.loopTime;}
-/* Reinício completo da sala, sem perder o progresso desbloqueado. */
-window.TLRestartRoom=function(){
-  if(state!=='play'||!game)return false;
-  freshGame(levelIdx);
-  window.dispatchEvent(new Event('tl-room-restarted'));
-  return true;
-};
 function pause(){if(state==='play'){state='pause';releaseAll();}else if(state==='pause')state='play';}
 window.addEventListener('keydown',function(e){
   if(window.AudioSys){try{AudioSys.unlock();if(save.opts.music)AudioSys.startMusic();}catch(err){}}
