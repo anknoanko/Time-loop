@@ -1,6 +1,8 @@
 /* TIME LOOP - melhorias.js (carregar depois de core.js e antes de main.js) */
 (function () {
   'use strict';
+  if (window.__TLMelhoriasInstalled) return;
+  window.__TLMelhoriasInstalled = true;
   var Core = window.TLCore;
   if (!Core) return;
 
