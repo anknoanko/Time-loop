@@ -243,6 +243,13 @@ function startSelect(){state='select';releaseAll();}
 function startPlay(i){freshGame(i);}
 function quitMenu(){state='menu';releaseAll();}
 function restart(){if(state==='play'&&game)game.loopT=game.level.loopTime;}
+/* Reinício completo da sala, sem perder o progresso desbloqueado. */
+window.TLRestartRoom=function(){
+  if(state!=='play'||!game)return false;
+  freshGame(levelIdx);
+  window.dispatchEvent(new Event('tl-room-restarted'));
+  return true;
+};
 function pause(){if(state==='play'){state='pause';releaseAll();}else if(state==='pause')state='play';}
 window.addEventListener('keydown',function(e){
   if(window.AudioSys){try{AudioSys.unlock();if(save.opts.music)AudioSys.startMusic();}catch(err){}}
