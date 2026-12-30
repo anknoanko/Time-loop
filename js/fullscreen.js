@@ -47,7 +47,9 @@
     window.dispatchEvent(new Event('resize'));
   }
 
+  var __savedBodyStyle = null;
   function enterPseudoFullscreen() {
+    if (__savedBodyStyle === null) __savedBodyStyle = document.body.style.cssText;
     document.body.classList.add('tl-pseudo-fullscreen');
     document.body.style.position = 'fixed';
     document.body.style.left = '0';
@@ -55,18 +57,16 @@
     document.body.style.width = '100vw';
     document.body.style.height = '100vh';
     document.body.style.height = '100dvh';
-    document.body.style.zIndex = '9998';
+    document.body.style.zIndex = '1';
     updateButton();
   }
 
   function exitPseudoFullscreen() {
     document.body.classList.remove('tl-pseudo-fullscreen');
-    document.body.style.position = '';
-    document.body.style.left = '';
-    document.body.style.top = '';
-    document.body.style.width = '';
-    document.body.style.height = '';
-    document.body.style.zIndex = '';
+    if (__savedBodyStyle !== null) {
+      document.body.style.cssText = __savedBodyStyle;
+      __savedBodyStyle = null;
+    }
     updateButton();
   }
 
