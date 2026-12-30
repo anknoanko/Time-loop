@@ -107,7 +107,7 @@ function makeTouchBar(){
     'position:fixed;left:0;right:0;bottom:0;height:96px;' +
     'padding:8px 16px calc(8px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:space-between;gap:12px;'
+    'justify-content:space-between;gap:12px;' +
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
     'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
@@ -722,7 +722,7 @@ function drawHUD(){
   var L=game.level,g=GUIDES[levelIdx]||['OBJETIVO',L.hint||'Explora o espaço.'];
   rect(0,0,VW,48,gradient(0,0,VW,48,[[0,'rgba(3,7,23,.98)'],[1,'rgba(13,23,53,.96)']]));rect(0,46,VW,2,'#51dfff');glow(0,46,VW,1,'#51dfff',8);
   text('C O S M I C  //  EXPLORER',14,16,9,'#7beaff','left');text('SETOR '+String(levelIdx+1).padStart(2,'0'),14,36,17,'#effaff','left');text(L.name||'ESPAÇO PROFUNDO',145,32,12,'#b8d5f4','left');
-  var pct=Math.max(0,1-game.loopT/L.loopTime),bx=VW/2-135;text('TEMPO DE MISSÃO',VW/2,11,9,'#9bb9e0');round(bx-3,16,276,12,6,'#081327');round(bx,19,270,6,3,'#1d3453');round(bx,19,270*pct,6,3,pct<.25?'#ff557d':'#46e5ff');
+  var pct=Math.max(0,1-game.loopT/game.loopTime),bx=VW/2-135;text('TEMPO DE MISSÃO',VW/2,11,9,'#9bb9e0');round(bx-3,16,276,12,6,'#081327');round(bx,19,270,6,3,'#1d3453');round(bx,19,270*pct,6,3,pct<.25?'#ff557d':'#46e5ff');
   text(game.loopT.toFixed(1)+'s',VW/2,41,12,pct<.25?'#ff8297':'#dffaff');var hx=VW-220;ctx.save();ctx.shadowColor='#65eaff';ctx.shadowBlur=9;circle(hx+4,25,5,'#8fffea');round(hx,30,9,9,3,'#4c9fba');ctx.restore();text('SOMBRAS '+(game.ghosts||[]).length,hx+12,29,12,'#8fffea','left');text('CRISTAIS '+game.orbsGot+'/'+(L.orbs||[]).length,hx+111,29,11,'#c79aff');if(L.hasKey)text(game.keyGot?'CHAVE ✓':'CHAVE —',hx-82,43,9,game.keyGot?'#63ffd0':'#ff8297');
   round(105,55,VW-210,53,8,'rgba(10,20,43,.93)');outline(105,55,VW-210,53,8,'rgba(87,211,255,.62)',1);rect(119,65,3,33,'#52dfff');text(g[0],VW/2,76,15,'#8cf1ff');text(g[1],VW/2,96,12,'#d7e8f7');
   if(levelIdx<3)text('FIM DO CICLO  →  NOVA SOMBRA',VW/2,VH-12,10,'#8fffea');
