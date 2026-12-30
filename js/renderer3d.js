@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 12.0 — ESTAÇÃO ESPACIAL + FENDA TEMPORAL
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 13.0 — NEBULOSA PROFUNDA + ARQUITETURA ESPACIAL
    Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -52,21 +52,23 @@ function init() {
   function canvasTex(w,h,draw){var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));var t=new T.CanvasTexture(c);if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;return t;}
   function radial(x,cx,cy,r,a,b){var g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,6.29);x.fill();}
   var bg=canvasTex(W,H,function(x){
-    /* Universo profundo: nebulosas discretas, estrelas e um planeta distante. */
-    var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#030713');g.addColorStop(.52,'#09152d');g.addColorStop(1,'#17152f');x.fillStyle=g;x.fillRect(0,0,W,H);
-    radial(x,155,145,315,'rgba(50,91,178,.20)','rgba(50,91,178,0)');
-    radial(x,475,345,350,'rgba(151,42,128,.25)','rgba(151,42,128,0)');
-    radial(x,825,280,300,'rgba(190,104,48,.13)','rgba(190,104,48,0)');
-    radial(x,640,105,210,'rgba(92,43,156,.16)','rgba(92,43,156,0)');
-    /* Filamentos de nebulosa, com contraste baixo para não competir com o jogo. */
-    for(var q=0;q<24;q++){x.strokeStyle=q%2?'rgba(116,139,220,.055)':'rgba(225,105,184,.045)';x.lineWidth=2;x.beginPath();x.ellipse(390+q*5,215+q*3,245+q*4,25+q*2,-.34,0,6.29);x.stroke();}
-    /* Campo estelar em três escalas. */
-    for(var i=0;i<390;i++){var sx=(i*389)%W,sy=(i*211)%H,bright=.12+(i%11)/14,size=i%23===0?2:(i%5===0?1.5:1);x.fillStyle='rgba(218,235,255,'+bright+')';x.fillRect(sx,sy,size,size);}
-    for(var j=0;j<28;j++){var sx2=(j*173+31)%W,sy2=(j*97+19)%H;x.strokeStyle='rgba(184,221,255,.24)';x.lineWidth=1;x.beginPath();x.moveTo(sx2-3,sy2);x.lineTo(sx2+3,sy2);x.moveTo(sx2,sy2-3);x.lineTo(sx2,sy2+3);x.stroke();}
-    /* Planeta com atmosfera e anel orbital. */
-    radial(x,786,166,145,'rgba(72,159,230,.24)','rgba(72,159,230,0)');
-    var p=x.createRadialGradient(752,132,5,786,166,91);p.addColorStop(0,'#b7d8e8');p.addColorStop(.28,'#547fae');p.addColorStop(.68,'#263e72');p.addColorStop(1,'#10172f');x.fillStyle=p;x.beginPath();x.arc(786,166,73,0,6.29);x.fill();
-    x.save();x.translate(786,166);x.rotate(-.25);x.strokeStyle='rgba(141,198,235,.5)';x.lineWidth=5;x.beginPath();x.ellipse(0,0,124,27,0,Math.PI,Math.PI*2);x.stroke();x.strokeStyle='rgba(141,198,235,.2)';x.lineWidth=11;x.beginPath();x.ellipse(0,0,124,27,0,Math.PI,Math.PI*2);x.stroke();x.restore();
+    /* Fundo cinematográfico: três massas de nebulosa com cor e escala distintas. */
+    var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#050817');g.addColorStop(.38,'#10152f');g.addColorStop(.72,'#21152f');g.addColorStop(1,'#080e20');x.fillStyle=g;x.fillRect(0,0,W,H);
+    radial(x,185,170,350,'rgba(48,103,190,.34)','rgba(48,103,190,0)');
+    radial(x,565,285,330,'rgba(176,48,139,.30)','rgba(176,48,139,0)');
+    radial(x,835,375,285,'rgba(214,126,56,.23)','rgba(214,126,56,0)');
+    radial(x,510,80,220,'rgba(111,63,191,.22)','rgba(111,63,191,0)');
+    /* Filamentos largos e irregulares em vez da grelha orbital repetida. */
+    for(var q=0;q<34;q++){var yy=145+q*7;x.beginPath();x.moveTo(-30,yy+Math.sin(q*.7)*22);x.bezierCurveTo(210,yy-75+Math.cos(q)*18,560,yy+95,1000,yy-42+Math.sin(q*.4)*35);x.strokeStyle=q%3===0?'rgba(255,143,199,.075)':(q%3===1?'rgba(105,157,255,.065)':'rgba(238,179,112,.045)');x.lineWidth=q%7===0?3:1.4;x.stroke();}
+    /* Estrelas em profundidade e pequenas constelações. */
+    for(var i=0;i<520;i++){var sx=(i*389)%W,sy=(i*211)%H,bright=.12+(i%13)/17,size=i%37===0?2.5:(i%6===0?1.6:1);x.fillStyle='rgba(232,239,255,'+bright+')';x.fillRect(sx,sy,size,size);}
+    for(var j=0;j<20;j++){var sx2=(j*173+31)%W,sy2=(j*97+19)%H;x.strokeStyle='rgba(255,220,192,.27)';x.lineWidth=1;x.beginPath();x.moveTo(sx2-4,sy2);x.lineTo(sx2+4,sy2);x.moveTo(sx2,sy2-4);x.lineTo(sx2,sy2+4);x.stroke();}
+    /* Planeta gigante parcialmente fora do enquadramento, com terminador e anéis. */
+    radial(x,828,165,190,'rgba(255,174,116,.19)','rgba(255,174,116,0)');
+    var p=x.createRadialGradient(782,115,8,833,168,132);p.addColorStop(0,'#f1d4bd');p.addColorStop(.25,'#b27b91');p.addColorStop(.58,'#59466f');p.addColorStop(.86,'#202947');p.addColorStop(1,'#0b1228');x.fillStyle=p;x.beginPath();x.arc(833,168,112,0,6.29);x.fill();
+    x.save();x.translate(833,168);x.rotate(-.28);x.strokeStyle='rgba(236,190,174,.48)';x.lineWidth=8;x.beginPath();x.ellipse(0,0,174,35,0,Math.PI,Math.PI*2);x.stroke();x.strokeStyle='rgba(126,161,205,.38)';x.lineWidth=5;x.beginPath();x.ellipse(0,0,174,35,0,0,Math.PI);x.stroke();x.restore();
+    /* Pequena lua quente para quebrar a simetria cromática. */
+    var moon=x.createRadialGradient(125,360,2,145,378,42);moon.addColorStop(0,'#f7d8b2');moon.addColorStop(.55,'#8e7189');moon.addColorStop(1,'rgba(33,34,62,0)');x.fillStyle=moon;x.beginPath();x.arc(145,378,42,0,6.29);x.fill();
   });
   scene.background=bg;
   /* CAMADAS ATMOSFÉRICAS — parallax lento para dar profundidade sem mover a física. */
@@ -271,15 +273,23 @@ function init() {
        as coordenadas e dimensões lógicas continuam exatamente iguais. */
     for(var r=0;r<L.grid.length;r++)for(var c=0;c<L.grid[r].length;c++)if(L.grid[r][c]===1){
       var x=c*32,y=r*32;
-      box(group,x,y+3,32,29,40,0x263957,0);
-      box(group,x,y,32,5,43,0x9aa9bd,0.04,0.5);
-      box(group,x+1,y+1,30,2,44,(c+r)%4===0?0xffb86a:0x9b7acb,0.55,1);
-      box(group,x+3,y+9,26,17,3,0x172842,0,1.5);
-      box(group,x+5,y+11,22,2,4,0x52627d,0.08,3);
-      box(group,x+5,y+23,22,2,4,0x101c31,0,3);
-      box(group,x+2,y+7,2,19,3,0x5c7898,0.08,3);
-      box(group,x+28,y+7,2,19,3,0x5c7898,0.08,3);
-      if(c%2===0){box(group,x+8,y+15,4,3,2,0x58e6ed,0.75,4);box(group,x+20,y+15,4,3,2,0xff8a54,0.55,4);}
+      /* Módulo de plataforma com quilha, nervuras e painéis alternados por secção. */
+      var palette=(c+r)%5;
+      var trim=palette===0?0xffb66e:(palette===1?0xb78be8:(palette===2?0x62dce8:(palette===3?0xd77aa9:0x9db6ce)));
+      box(group,x+1,y+4,30,28,44,0x1b2b45,0);
+      box(group,x+2,y+25,28,5,46,0x0b172b,0);
+      box(group,x,y,32,5,48,0x9eacc0,0.03,0.5);
+      box(group,x+1,y+1,30,2,49,trim,0.48,1);
+      box(group,x+3,y+8,26,15,4,0x101e35,0,2);
+      box(group,x+5,y+10,22,2,5,0x526783,0.12,4);
+      box(group,x+5,y+20,22,2,5,0x080f20,0,4);
+      box(group,x+2,y+7,2,18,5,0x66809b,0.12,4);
+      box(group,x+28,y+7,2,18,5,0x66809b,0.12,4);
+      /* Rebites e pequenas luzes alternadas, sem alterar a caixa de colisão. */
+      box(group,x+4,y+27,3,2,3,0xffc47a,0.32,5);
+      box(group,x+25,y+27,3,2,3,0x75e7ed,0.32,5);
+      if((c+r)%2===0){box(group,x+8,y+14,4,3,3,0x65e5e8,0.68,5);box(group,x+20,y+14,4,3,3,0xff9a70,0.62,5);}
+      if((c+r)%3===0){box(group,x+10,y+5,12,1,2,0xffe0b0,0.38,4);}
     }
     L.oneways.forEach(function(o){
       box(group,o.x,o.y+2,o.w,8,34,0x34445f,0.02);
@@ -321,6 +331,11 @@ function init() {
       temporal.scale.set(.82,.36,1);
       var core=mesh(reactor,new T.CircleGeometry(72,64),new T.MeshBasicMaterial({color:0x070b20,transparent:true,opacity:.86,depthWrite:false}),0,0,1);
       var coreGlow=mesh(reactor,new T.CircleGeometry(38,48),new T.MeshBasicMaterial({color:0x9c4cff,transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false}),0,0,4);
+      /* Bandas internas assimétricas: dão leitura de túnel, não de alvo plano. */
+      var tunnelA=mesh(reactor,new T.TorusGeometry(58,1.15,7,88),new T.MeshBasicMaterial({color:0xffd39b,transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false}),-8,3,12);
+      tunnelA.scale.set(.72,.36,1);tunnelA.rotation.z=.55;
+      var tunnelB=mesh(reactor,new T.TorusGeometry(43,1.35,7,80),new T.MeshBasicMaterial({color:0x72eff0,transparent:true,opacity:.52,blending:T.AdditiveBlending,depthWrite:false}),7,-4,14);
+      tunnelB.scale.set(.58,.29,1);tunnelB.rotation.z=-.8;
       var orbit=new T.Group();reactor.add(orbit);
       for(var sp=0;sp<7;sp++){
         var a=sp*Math.PI*2/7,rad=94+(sp%3)*15;
@@ -334,17 +349,51 @@ function init() {
         o.rotation.z=Math.sin(t*.17)*.055;
         outer.rotation.z=t*.12;shell.rotation.z=-t*.19;inner.rotation.z=t*.27;temporal.rotation.z=-t*.38;
         orbit.rotation.z=t*.34;arcA.rotation.z=-t*.08;arcB.rotation.z=t*.11;
+        tunnelA.rotation.z=.55+t*.22;tunnelB.rotation.z=-.8-t*.31;
+        tunnelA.material.opacity=.3+Math.sin(t*2.2)*.16;tunnelB.material.opacity=.34+Math.cos(t*2.6)*.18;
         temporal.material.opacity=.55+Math.sin(t*2.7)*.2;
         coreGlow.material.opacity=.15+Math.sin(t*2.1)*.11;
         disc.material.opacity=.48+Math.sin(t*1.3)*.06;
       });
-      /* Torres laterais com janelas iluminadas. */
+      /* Estação espacial monumental: torres assimétricas, docas e treliças. */
       var towers=new T.Group();decor.add(towers);
-      for(var side=0;side<2;side++){var tx=side?850:110;for(var tier=0;tier<5;tier++){var yy=110+tier*72,ww=side?70:82;
-        mesh(towers,new T.BoxGeometry(ww,66,34),mat(0x15294d,.08,.72),tx-480,H-yy-33,-48-tier);
-        mesh(towers,new T.BoxGeometry(ww+5,3,38),mat(side?0xff8b63:0xb66bda,.72,.92),tx-480,H-yy-3,-25-tier);
-        for(var win=0;win<3;win++){var wx=tx-480-ww/2+13+win*22;mesh(towers,new T.BoxGeometry(7,22,2),new T.MeshBasicMaterial({color:(tier+win+side)%3?0x55d8dc:0xffb66b,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false}),wx,H-yy-35,-23-tier);}
-      }}
+      function tower(x,y,w,h,accent,flip){
+        var z=-66;
+        mesh(towers,new T.BoxGeometry(w,h,42),mat(0x172942,.08,.94),x-480,H-y-h/2,z);
+        mesh(towers,new T.BoxGeometry(w+13,8,49),mat(0x33445e,.18,.96),x-480,H-y-h+4,z+3);
+        mesh(towers,new T.BoxGeometry(w+8,5,48),mat(accent,.55,.92),x-480,H-y-h+10,z+8);
+        mesh(towers,new T.BoxGeometry(8,h-22,48),mat(0x52617a,.12,.9),x-480-w/2+5,H-y-h/2,z+5);
+        mesh(towers,new T.BoxGeometry(8,h-22,48),mat(0x52617a,.12,.9),x-480+w/2-5,H-y-h/2,z+5);
+        for(var yy=0;yy<h-26;yy+=27){
+          mesh(towers,new T.BoxGeometry(w-24,3,4),mat(0x091426,.05,.95),x-480,H-y-h+18+yy,z+24);
+          for(var wi=0;wi<3;wi++){
+            var wx=x-480+(wi-1)*(w-34)/3;
+            mesh(towers,new T.BoxGeometry(6,13,2),new T.MeshBasicMaterial({color:(wi+yy)%2?accent:0xffd49a,transparent:true,opacity:.58,blending:T.AdditiveBlending,depthWrite:false}),wx,H-y-h+26+yy,z+27);
+          }
+        }
+        /* Antena e braço de acoplagem lateral. */
+        mesh(towers,new T.CylinderGeometry(1.5,2.5,38,7),mat(0x8798b0,.12),x-480+(flip?1:-1)*(w*.32),H-y-h-18,z+5).rotation.z=.15*(flip?1:-1);
+        mesh(towers,new T.BoxGeometry(34,5,8),mat(0x465b77,.12),x-480+(flip?1:-1)*(w/2+14),H-y-h*.55,z+12);
+        mesh(towers,new T.BoxGeometry(8,15,10),mat(accent,.55),x-480+(flip?1:-1)*(w/2+30),H-y-h*.55,z+15);
+      }
+      tower(118,105,96,330,0xb47ae0,false);
+      tower(852,150,112,275,0xe39a69,true);
+      /* Ponte de ligação distante, com vigas diagonais em perspetiva. */
+      var bridge=new T.Group();decor.add(bridge);
+      mesh(bridge,new T.BoxGeometry(650,12,24),mat(0x263b58,.12,.8),0,H-104,-78);
+      mesh(bridge,new T.BoxGeometry(650,3,28),mat(0x9b78c7,.5,.9),0,H-111,-73);
+      for(var bi=0;bi<13;bi++){
+        var bx=-325+bi*54;
+        var beam=mesh(bridge,new T.BoxGeometry(5,42,6),mat(0x52627b,.16,.8),bx,H-125,-76);
+        beam.rotation.z=bi%2?.42:-.42;
+      }
+      /* Grandes módulos de serviço suspensos, com luzes âmbar e magenta. */
+      for(var dock=0;dock<3;dock++){
+        var dx=260+dock*210,dy=125+(dock%2)*34;
+        mesh(bridge,new T.BoxGeometry(72,28,35),mat(0x253650,.12,.85),dx-480,H-dy,-82);
+        mesh(bridge,new T.BoxGeometry(58,4,38),mat(dock%2?0xffa66f:0xc77be4,.65,.9),dx-480,H-dy-15,-78);
+        mesh(bridge,new T.BoxGeometry(42,3,3),new T.MeshBasicMaterial({color:dock%2?0xffd49b:0x8beef2,transparent:true,opacity:.7,blending:T.AdditiveBlending}),dx-480,H-dy+4,-60);
+      }
       /* Colunas de energia verticais nas extremidades. */
       var columns=[];
       [34,926].forEach(function(x,i){var c=new T.Group();decor.add(c);columns.push(c);
@@ -354,6 +403,13 @@ function init() {
         at(c,x,272,-30);
       });
       add(columns,function(arr,game,t){arr.forEach(function(c,i){c.children[1].material.opacity=.48+Math.sin(t*3+i)*.22;c.children.forEach(function(o,j){if(j>1)o.position.y=-185+((j-2)*46+Math.sin(t*2+j)*8);});});});
+      /* Anel orbital distante da estação: grande escala e profundidade no horizonte. */
+      var stationRing=new T.Group();decor.add(stationRing);at(stationRing,480,335,-92);
+      var ringBack=mesh(stationRing,new T.TorusGeometry(310,3.2,8,120),new T.MeshBasicMaterial({color:0x8e9bbd,transparent:true,opacity:.23,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
+      ringBack.scale.set(1.45,.34,1);ringBack.rotation.z=-.12;
+      var ringLight=mesh(stationRing,new T.TorusGeometry(310,1.2,6,120),new T.MeshBasicMaterial({color:0xffb17b,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false}),0,0,2);
+      ringLight.scale.set(1.45,.34,1);ringLight.rotation.z=-.12;
+      add(stationRing,function(o,game,t){ringLight.rotation.z=-.12+Math.sin(t*.12)*.025;ringLight.material.opacity=.2+Math.sin(t*1.1)*.1;});
       /* Fragmentos cristalinos suspensos. */
       var shards=[];
       for(var sh=0;sh<Q.shards;sh++){var sg=new T.Group();decor.add(sg);var size=3+(sh%5)*1.5;mesh(sg,new T.OctahedronGeometry(size,0),mat(sh%3?0x4abfff:0xe35cff,.55,.72),0,0,0);
