@@ -91,10 +91,23 @@ function init() {
   var mats={};
   function mat(col,glow,op){op=op===undefined?1:op;var key=col+'_'+glow+'_'+op;if(mats[key])return mats[key];return mats[key]=new T.MeshStandardMaterial({color:col,metalness:glow?0.12:0.72,roughness:glow?0.28:0.34,map:glow?null:metalTex,bumpMap:glow?null:metalTex,bumpScale:glow?.22:.38,emissive:glow?col:0,emissiveIntensity:glow||0,transparent:op<1,opacity:op,depthWrite:!(op<1)});}
   var world=new T.Group();world.matrixAutoUpdate=false;world.matrix.set(1,0,-.35,0,0,1,-.45,0,0,0,1,0,0,0,0,1);scene.add(world);
-  function mesh(parent,geo,m,x,y,z){var o=new T.Mesh(geo,m);o.position.set(x,y,z||0);o.castShadow=Q.shadows&&!m.transparent;o.receiveShadow=Q.shadows;parent.add(o);return o;}
+
+  /* CORREÇÃO DO PISCAR PRETO NAS PLATAFORMAS:
+     As peças deixam de receber sombras individuais.
+     Mantêm a capacidade de projetar sombras no plano do cenário. */
+  function mesh(parent,geo,m,x,y,z){
+    var o=new T.Mesh(geo,m);
+    o.position.set(x,y,z||0);
+    o.castShadow=Q.shadows&&!m.transparent;
+    o.receiveShadow=false;
+    parent.add(o);
+    return o;
+  }
+
   function box(parent,x,y,w,h,d,col,glow,front,op){return mesh(parent,new T.BoxGeometry(w,h,d),mat(col,glow,op),x+w/2,H-y-h/2,(front||0)-d/2);}
   function halo(parent,x,y,size,col,op){var s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,opacity:op===undefined?.6:op,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,H-y,13);s.scale.set(size,size,1);parent.add(s);return s;}
   function panel(parent,x,y,w,h,col){box(parent,x,y,w,h,3,col,0,2);box(parent,x+3,y+3,w-6,2,2,0xbcecff,.35,4);}
+
   /* UPGRADE 8.0 — personagem articulado e resposta cinematográfica com poses de corrida, salto e queda.
      Mantém a API e as coordenadas do TIME LOOP; só altera a representação. */
   function astronaut(ghost){
