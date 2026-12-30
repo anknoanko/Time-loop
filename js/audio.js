@@ -66,6 +66,12 @@ var AudioSys = (function () {
     s.connect(f); f.connect(g); g.connect(masterMusic); s.start(time); s.stop(time + 0.72);
   }
 
+  function hat(time, volume) {
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuffer; f.type = 'highpass'; f.frequency.value = 7000;
+    g.gain.setValueAtTime(volume, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
+    s.connect(f); f.connect(g); g.connect(masterMusic); s.start(time); s.stop(time + 0.07);
+  }
   var roots = [36, 32, 39, 34];
   var chords = [[48,55,60,63,67],[44,51,56,60,63],[51,58,63,67,70],[46,53,58,62,65]];
   var motif = [60,67,63,67,72,67,63,67];
@@ -76,7 +82,7 @@ var AudioSys = (function () {
     if (beat === 4) bass(midi(root), time, 0.48, 0.15);
     var note = motif[beat] + (section >= 3 && beat >= 4 ? 12 : 0);
     var vol = section < 1 ? 0.045 : section < 3 ? 0.065 : 0.078;
-    tone(midi(note), time, 0.34, 'sawtooth', vol, -7);
+    tone(midi(note), time, 0.34, 'sawtooth', vol * 0.55, -7);
     tone(midi(note) * 1.003, time, 0.30, 'triangle', vol * 0.45, 7);
     if (beat === 0) {
       for (var i = 0; i < chords[index].length; i++) {
@@ -85,6 +91,16 @@ var AudioSys = (function () {
     }
     if (beat === 0 && (bar === 0 || bar === 4)) impact(time, section >= 2 ? 0.22 : 0.13);
     if (beat === 0 && bar === 0 && (section > 0 || step === 0)) braam(time, root);
+    /* melodia principal: entra depois da introdução */
+    var tema = [75,0,0,74,72,0,70,0, 68,0,0,70,72,0,0,0, 70,0,0,74,75,0,77,0, 74,0,72,0,70,0,0,0];
+    var n = tema[step % 32];
+    if (section >= 1 && n) {
+      tone(midi(n), time, 0.8, 'sine', 0.085);
+      tone(midi(n + 12), time, 0.5, 'triangle', 0.018, 6);
+    }
+    /* bateria suave */
+    if (beat === 0 || beat === 4) bass(55, time, 0.22, 0.32);
+    if (beat % 2 === 1) hat(time, beat === 7 ? 0.05 : 0.025);
     if (beat === 2 || beat === 6) tone(midi(84), time, 0.055, 'sine', 0.012);
   }
   function scheduler() {
