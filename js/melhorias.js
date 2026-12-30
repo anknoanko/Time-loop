@@ -1,4 +1,7 @@
-/* TIME LOOP - melhorias.js (carregar depois de core.js e antes de main.js) */
+/* TIME LOOP - melhorias.js CORRIGIDO
+   Carregar depois de core.js e levels.js e antes de main.js.
+   Mantém sons, textos, níveis, perigos e sombras.
+   Corrige a organização repetida da touchbar, que podia interromper toques. */
 (function () {
   'use strict';
   var Core = window.TLCore;
@@ -26,46 +29,50 @@
     'O teu eco pode manter o botão pressionado.': 'As placas só funcionam com sombras, não contigo.',
     'EXPERIMENTA: passa pelo botão e deixa a tua sombra repetir esse percurso.': 'EXPERIMENTA: toca ↑ duas vezes para o salto duplo.'
   };
-  var escrever = CanvasRenderingContext2D.prototype.fillText;
-  CanvasRenderingContext2D.prototype.fillText = function (s, x, y, max) {
-    var t = textos[s] || s;
-    if (max === undefined) escrever.call(this, t, x, y);
-    else escrever.call(this, t, x, y, max);
-  };
+  if (typeof CanvasRenderingContext2D !== 'undefined') {
+    var escrever = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (s, x, y, max) {
+      var t = textos[s] || s;
+      if (max === undefined) escrever.call(this, t, x, y);
+      else escrever.call(this, t, x, y, max);
+    };
+  }
 
   /* Botão para ligar e desligar a música a qualquer momento */
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = '♪';
-  b.style.cssText = 'position:fixed;right:62px;top:10px;width:40px;height:40px;z-index:10000;' +
+  var bMusica = document.createElement('button');
+  bMusica.type = 'button';
+  bMusica.textContent = '♪';
+  bMusica.style.cssText = 'position:fixed;right:62px;top:10px;width:40px;height:40px;z-index:10000;' +
     'border-radius:50%;border:2px solid #65eaff;background:#142d4b;color:#fff;font:bold 20px monospace;';
-  b.addEventListener('click', function () {
+  bMusica.addEventListener('click', function () {
     var s = window.save;
-    if (!s) return;
+    if (!s || !s.opts) return;
     s.opts.music = !s.opts.music;
-    b.style.opacity = s.opts.music ? '1' : '0.4';
+    bMusica.style.opacity = s.opts.music ? '1' : '0.4';
     if (window.AudioSys) {
       if (s.opts.music) window.AudioSys.startMusic(); else window.AudioSys.stopMusic();
     }
     try { localStorage.setItem('timeloop_save', JSON.stringify(s)); } catch (e) {}
-    b.blur();
+    bMusica.blur();
   });
-  document.body.appendChild(b);
+  document.body.appendChild(bMusica);
 })();
 
 /* Correções de níveis */
 (function () {
+  'use strict';
   var N = window.TLLevels && window.TLLevels.LEVELS;
   if (!N) return;
-  N[9].plates[0].c = 15;   /* nível 10: a placa estava sobre um fosso */
-  N[19].plates[1].c = 13;  /* nível 20: placa antes do laser */
-  N[19].plates[2].c = 20;  /* nível 20: placa em chão firme, antes do laser */
-  N[13].hint = N[13].hint.replace('e o barreira', 'e uma barreira');
+  if (N[9] && N[9].plates[0]) N[9].plates[0].c = 15;
+  if (N[19] && N[19].plates[1]) N[19].plates[1].c = 13;
+  if (N[19] && N[19].plates[2]) N[19].plates[2].c = 20;
+  if (N[13] && N[13].hint) N[13].hint = N[13].hint.replace('e o barreira', 'e uma barreira');
 })();
 
 /* Dificuldade: menos tempo por ciclo. Aumenta EXTRA se ficar demasiado difícil. */
 (function () {
-  var EXTRA = 0; /* segundos a somar a todos os níveis */
+  'use strict';
+  var EXTRA = 0;
   var N = window.TLLevels && window.TLLevels.LEVELS;
   if (!N) return;
   N.forEach(function (n, i) {
@@ -79,6 +86,7 @@
 
 /* Salas novas: 2, 4, 6 e 9 */
 (function () {
+  'use strict';
   var N = window.TLLevels && window.TLLevels.LEVELS;
   if (!N) return;
   function chao(buracos) {
@@ -106,9 +114,10 @@
 
 /* Perigos novos: lasers móveis e aliens com plasma. Só te atingem a ti, não às sombras. */
 (function () {
+  'use strict';
   var Core = window.TLCore;
   if (!Core) return;
-  var SALAS = { /* índice = número da sala - 1 */
+  var SALAS = {
     1: { lasers: [{ x: 384, amp: 45, vel: 2.2 }] },
     3: { aliens: [{ x: 840, cada: 1.6 }] },
     5: { lasers: [{ x: 620, amp: 55, vel: 2 }] },
@@ -145,7 +154,6 @@
   };
 
   if (typeof document === 'undefined') return;
-  /* Limpa o estado visual dos perigos quando a sala é reiniciada. */
   window.addEventListener('tl-room-restarted', function () { atual = null; quando = 0; });
   var cv = document.createElement('canvas'), x = cv.getContext('2d');
   cv.width = 960; cv.height = 544;
@@ -174,8 +182,7 @@
       oval(a.x - 31, y + 19, 4, 5, '#d46bff');
     });
     zonas(P, t).forEach(function (z) {
-      x.save();
-      x.shadowBlur = 16;
+      x.save(); x.shadowBlur = 16;
       if (z.tipo === 'laser') {
         x.shadowColor = '#ff2255'; x.fillStyle = '#ff3366'; x.fillRect(z.x, z.y, z.w, z.h);
         x.fillStyle = '#fff'; x.fillRect(z.x + 2, z.y, 2, z.h);
@@ -191,8 +198,9 @@
   desenhar();
 })();
 
-/* Sombras mais claras: todas repetem, mostram o caminho e dá para apagar a última. */
+/* Sombras mais claras e controlos da touchbar */
 (function () {
+  'use strict';
   var Core = window.TLCore;
   if (!Core) return;
   var passo = Core.stepGame, jogo = null, caminhos = [], agora = [], quando = 0;
@@ -204,8 +212,8 @@
     quando = Date.now();
     if (ev.loopReset) {
       if (antes >= 4) caminhos.push(agora);
-      caminhos = caminhos.slice(-g.ghosts.length || caminhos.length);
-      if (!g.ghosts.length) caminhos = [];
+      if (g.ghosts.length) caminhos = caminhos.slice(-g.ghosts.length);
+      else caminhos = [];
       agora = [];
       var s = g.level.spawn;
       g.ghosts.forEach(function (h) {
@@ -217,34 +225,28 @@
   };
 
   if (typeof document === 'undefined') return;
-  /* Reinício total: apaga imediatamente os caminhos e a referência ao jogo antigo. */
   window.addEventListener('tl-room-restarted', function () {
-    jogo = null;
-    caminhos = [];
-    agora = [];
-    quando = 0;
+    jogo = null; caminhos = []; agora = []; quando = 0;
   });
 
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = '↶ sombra';
-  b.textContent = '↶';
-  b.setAttribute('aria-label', 'Apagar última sombra');
-  b.title = 'Apagar última sombra';
-  b.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
+  var apagar = document.createElement('button');
+  apagar.type = 'button';
+  apagar.textContent = '↶';
+  apagar.setAttribute('aria-label', 'Apagar última sombra');
+  apagar.title = 'Apagar última sombra';
+  apagar.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
     'height:58px;min-width:48px;flex:0 0 48px;padding:4px;display:none;' +
     'border-radius:16px;border:2px solid #8fffea;background:#142d4b;color:#fff;font:bold 22px monospace;' +
     'align-items:center;justify-content:center;touch-action:manipulation;';
-  b.addEventListener('click', function () {
-    if (!jogo || !jogo.ghosts.length) return;
+  apagar.addEventListener('click', function () {
+    if (!jogo || !jogo.ghosts || !jogo.ghosts.length) return;
     jogo.ghosts.pop(); caminhos.pop();
     jogo.rec = [];
-    jogo.loopT = jogo.level.loopTime; /* recomeça o ciclo sem gravar */
-    b.blur();
+    jogo.loopT = jogo.level.loopTime;
+    apagar.blur();
   });
-  document.body.appendChild(b);
+  document.body.appendChild(apagar);
 
-  /* Botão separado para reiniciar a sala inteira, ao lado do botão das sombras. */
   var reiniciar = document.createElement('button');
   reiniciar.type = 'button';
   reiniciar.textContent = '↻';
@@ -252,52 +254,73 @@
   reiniciar.title = 'Reiniciar sala';
   reiniciar.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
     'height:58px;min-width:48px;flex:0 0 48px;padding:3px;display:none;' +
-    'border-radius:16px;border:2px solid #ffd18c;background:#302744;color:#fff;font:bold 12px monospace;' +
+    'border-radius:16px;border:2px solid #ffd18c;background:#302744;color:#fff;font:bold 18px monospace;' +
     'align-items:center;justify-content:center;touch-action:manipulation;';
   reiniciar.addEventListener('click', function () {
-    if (typeof window.TLRestartRoom === 'function') window.TLRestartRoom();
+    /* O main.js corrigido expõe esta função e reinicia a sala sem gravar um eco. */
+    if (typeof window.TLRestartRoom === 'function') {
+      window.TLRestartRoom();
+    } else {
+      console.warn('TIME LOOP: TLRestartRoom não está disponível no main.js.');
+    }
     reiniciar.blur();
   });
   document.body.appendChild(reiniciar);
 
-  /* A barra é criada pelo main.js depois deste ficheiro. Procuramos por ela
-     continuamente até existir e só então encaixamos os botões na zona inferior. */
+  /* Organiza a barra apenas quando aparece ou é substituída.
+     Nunca faz appendChild em cada frame: isso evita interromper pointerdown/up. */
+  var barraConfigurada = null;
+  var ordemConfigurada = null;
   function encaixarBotoesNaBarra() {
     var barra = document.getElementById('time-loop-touchbar');
-    if (!barra) return false;
-
-    barra.style.gap = '5px';
-    barra.style.paddingLeft = '8px';
-    barra.style.paddingRight = '8px';
+    if (!barra) { barraConfigurada = null; ordemConfigurada = null; return false; }
 
     var resetCiclo = barra.querySelector('button[aria-label="rst"]');
     var salto = barra.querySelector('button[aria-label="jump"]');
-    if (!resetCiclo || !salto) return false;
-
-    /* Ordem: esquerda, direita, apagar sombra, reiniciar sala, ciclo e salto
-       na ponta direita. Os botões de movimento ficam mais compactos. */
     var esquerda = barra.querySelector('button[aria-label="left"]') || barra.querySelector('button[aria-label="left-btn"]');
     var direita = barra.querySelector('button[aria-label="right"]') || barra.querySelector('button[aria-label="right-btn"]');
-    if (esquerda) barra.appendChild(esquerda);
-    if (direita) barra.appendChild(direita);
-    barra.appendChild(b);
-    barra.appendChild(reiniciar);
-    barra.appendChild(resetCiclo);
-    barra.appendChild(salto);
+    if (!resetCiclo || !salto) return false;
 
-    Array.prototype.forEach.call(barra.querySelectorAll('button'), function (botao) {
-      var movimento = botao === esquerda || botao === direita;
-      var largo = botao === resetCiclo || botao === b || botao === reiniciar;
-      botao.style.height = '46px';
-      botao.style.borderRadius = '13px';
-      botao.style.minWidth = movimento ? '42px' : (largo ? '46px' : '48px');
-      botao.style.width = movimento ? '42px' : (largo ? '46px' : '48px');
-      botao.style.flex = movimento ? '0 0 42px' : '0 0 ' + (largo ? '46px' : '48px');
-      botao.style.maxWidth = movimento ? '42px' : '48px';
-      botao.style.boxSizing = 'border-box';
-      if (botao === reiniciar) botao.style.setProperty('font-size', '12px', 'important');
-      else if (botao === b) botao.style.setProperty('font-size', '22px', 'important');
-    });
+    var ordem = [];
+    if (esquerda) ordem.push(esquerda);
+    if (direita) ordem.push(direita);
+    ordem.push(apagar, reiniciar, resetCiclo, salto);
+    var mudou = barra !== barraConfigurada || !ordemConfigurada;
+    if (!mudou) {
+      for (var q = 0; q < ordem.length; q++) {
+        if (ordem[q] !== ordemConfigurada[q] || barra.children[q] !== ordem[q]) { mudou = true; break; }
+      }
+    }
+    if (mudou) {
+      barra.style.gap = '5px';
+      barra.style.paddingLeft = '8px';
+      barra.style.paddingRight = '8px';
+      ordem.forEach(function (el, i) {
+        if (barra.children[i] !== el) barra.insertBefore(el, barra.children[i] || null);
+      });
+      barraConfigurada = barra;
+      ordemConfigurada = ordem.slice();
+    }
+
+    /* Estilos são aplicados só uma vez por elemento/barra. */
+    if (barra.getAttribute('data-tl-layout') !== '1') {
+      ordem.forEach(function (botao) {
+        var movimento = (esquerda && botao === esquerda) || (direita && botao === direita);
+        var largo = botao === resetCiclo || botao === apagar || botao === reiniciar;
+        var w = movimento ? '42px' : (largo ? '46px' : '48px');
+        botao.style.height = '46px';
+        botao.style.borderRadius = '13px';
+        botao.style.minWidth = w;
+        botao.style.width = w;
+        botao.style.flex = '0 0 ' + w;
+        botao.style.maxWidth = '48px';
+        botao.style.boxSizing = 'border-box';
+        botao.style.touchAction = 'manipulation';
+        if (botao === reiniciar) botao.style.fontSize = '18px';
+        else if (botao === apagar) botao.style.fontSize = '22px';
+      });
+      barra.setAttribute('data-tl-layout', '1');
+    }
     return true;
   }
 
@@ -311,8 +334,8 @@
     encaixarBotoesNaBarra();
     x.clearRect(0, 0, 960, 544);
     var base = document.getElementById('game');
-    var ativo = jogo && base && !jogo.won && Date.now() - quando < 300;
-    b.style.display = ativo && jogo.ghosts.length ? 'flex' : 'none';
+    var ativo = !!(jogo && base && !jogo.won);
+    apagar.style.display = ativo && jogo.ghosts && jogo.ghosts.length ? 'flex' : 'none';
     reiniciar.style.display = ativo ? 'flex' : 'none';
     if (!ativo) return;
     cv.style.left = base.style.left; cv.style.top = base.style.top;
@@ -323,52 +346,24 @@
       var cor = cores[i % cores.length];
       var f = c[c.length - 1];
       var pulso = 0.75 + Math.sin(Date.now() / 180 + i) * 0.25;
-      /* Rasto luminoso */
       x.save();
-      x.lineCap = 'round';
-      x.lineJoin = 'round';
-      x.beginPath();
-      x.moveTo(c[0][0], c[0][1]);
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(c[0][0], c[0][1]);
       for (var j = 1; j < c.length; j++) x.lineTo(c[j][0], c[j][1]);
-      x.strokeStyle = cor;
-      x.lineWidth = 5;
-      x.globalAlpha = 0.16;
-      x.shadowColor = cor;
-      x.shadowBlur = 18;
-      x.stroke();
-      /* Linha central mais definida */
-      x.shadowBlur = 7;
-      x.lineWidth = 2;
-      x.globalAlpha = 0.65;
-      x.stroke();
-      /* Pequenos pontos de energia */
-      x.shadowBlur = 9;
-      x.fillStyle = cor;
+      x.strokeStyle = cor; x.lineWidth = 5; x.globalAlpha = 0.16;
+      x.shadowColor = cor; x.shadowBlur = 18; x.stroke();
+      x.shadowBlur = 7; x.lineWidth = 2; x.globalAlpha = 0.65; x.stroke();
+      x.shadowBlur = 9; x.fillStyle = cor;
       for (var k = 0; k < c.length; k += 5) {
         x.globalAlpha = 0.25 + (k / c.length) * 0.55;
-        x.beginPath();
-        x.arc(c[k][0], c[k][1], 2.2, 0, Math.PI * 2);
-        x.fill();
+        x.beginPath(); x.arc(c[k][0], c[k][1], 2.2, 0, Math.PI * 2); x.fill();
       }
-      /* Núcleo da posição final */
-      x.globalAlpha = 1;
-      x.shadowBlur = 20;
-      x.beginPath();
-      x.arc(f[0], f[1], 5 * pulso, 0, Math.PI * 2);
-      x.fill();
-      /* Anel exterior pulsante */
-      x.shadowBlur = 12;
-      x.strokeStyle = cor;
-      x.lineWidth = 2;
-      x.beginPath();
-      x.arc(f[0], f[1], 19 + 3 * pulso, 0, Math.PI * 2);
-      x.stroke();
-      /* Identificação da sombra */
-      x.shadowBlur = 8;
-      x.font = 'bold 15px monospace';
-      x.textAlign = 'center';
-      x.fillStyle = '#ffffff';
-      x.fillText(String(i + 1), f[0], f[1] - 29);
+      x.globalAlpha = 1; x.shadowBlur = 20;
+      x.beginPath(); x.arc(f[0], f[1], 5 * pulso, 0, Math.PI * 2); x.fill();
+      x.shadowBlur = 12; x.strokeStyle = cor; x.lineWidth = 2;
+      x.beginPath(); x.arc(f[0], f[1], 19 + 3 * pulso, 0, Math.PI * 2); x.stroke();
+      x.shadowBlur = 8; x.font = 'bold 15px monospace'; x.textAlign = 'center';
+      x.fillStyle = '#ffffff'; x.fillText(String(i + 1), f[0], f[1] - 29);
       x.restore();
     });
 
