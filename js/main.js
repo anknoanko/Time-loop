@@ -17,7 +17,6 @@ var TILE=Core.TILE, VW=Core.LW, VH=Core.LH;
 var canvas=document.getElementById('game');
 if(!canvas){document.body.innerHTML='<div style="color:white;padding:25px">TIME LOOP: falta o canvas #game.</div>';return;}
 var ctx=canvas.getContext('2d');
-canvas.style.zIndex='1';canvas.style.background='transparent';
 var touchDevice=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0);
 var touchBar=null;
 var DPR=Math.min(window.devicePixelRatio||1,2), SCALEX=1, SCALEY=1;
@@ -25,36 +24,31 @@ var touchButtons=[];
 function isFullScreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('tl-pseudo-fullscreen'));}
 canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transparent';document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 function resize(){
-  // Um único letterbox para o Canvas 2D e o renderer 3D.
-  // A área útil reserva espaço para a barra tátil e mantém sempre 960x544.
   var full=isFullScreen(), barH=(touchDevice?(full?72:96):0);
-  var screenW=Math.max(1,window.innerWidth);
-  var screenH=Math.max(180,window.innerHeight-barH);
-  var scale=Math.min(screenW/VW,screenH/VH);
-  var cssW=VW*scale, cssH=VH*scale;
-  var offsetX=(screenW-cssW)/2;
-  var offsetY=(screenH-cssH)/2;
-
-  canvas.style.position='absolute';
-  canvas.style.transform='none';
-  canvas.style.left=offsetX+'px';
-  canvas.style.top=offsetY+'px';
-  canvas.style.width=cssW+'px';
-  canvas.style.height=cssH+'px';
-  canvas.width=Math.max(1,Math.round(cssW*DPR));
-  canvas.height=Math.max(1,Math.round(cssH*DPR));
-  SCALEX=canvas.width/VW;
-  SCALEY=canvas.height/VH;
-
-  // O 3D recebe exatamente a mesma caixa CSS do Canvas 2D.
-  if(window.TL3D&&TL3D.ready){
-    TL3D.resize(offsetX,offsetY,cssW,cssH);
+  var screenW=Math.max(1,window.innerWidth), screenH=Math.max(180,window.innerHeight-barH);
+  canvas.style.position='absolute';canvas.style.transform='none';canvas.style.top='0';
+  if(full){
+    canvas.style.left='0';canvas.style.width=screenW+'px';canvas.style.height=screenH+'px';
+    canvas.width=Math.round(screenW*DPR);canvas.height=Math.round(screenH*DPR);
+    SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
+  }else{
+    var scale=Math.min(screenW/VW,screenH/VH), cssW=VW*scale, cssH=VH*scale;
+    canvas.style.left=((screenW-cssW)/2)+'px';canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
+    canvas.width=Math.round(cssW*DPR);canvas.height=Math.round(cssH*DPR);
+    SCALEX=canvas.width/VW;SCALEY=canvas.height/VH;
   }
   if(touchBar){
     touchBar.style.height=(full?'72px':'96px');
     touchBar.style.padding=full?'4px 10px calc(4px + env(safe-area-inset-bottom))':'8px 16px calc(8px + env(safe-area-inset-bottom))';
     touchBar.style.gap=full?'7px':'12px';
     touchButtons.forEach(function(b){var wide=b.dataset.wide==='1';b.style.height=full?'50px':'68px';b.style.minWidth=wide?(full?'58px':'76px'):'0';b.style.maxWidth=wide?'none':(full?'92px':'112px');b.style.borderRadius=full?'13px':'18px';b.style.fontSize=full?'21px':'27px';});
+  }
+  if(window.TL3D&&window.TL3D.ready){
+    var left=parseFloat(canvas.style.left)||0;
+    var top=parseFloat(canvas.style.top)||0;
+    var width=parseFloat(canvas.style.width)||VW;
+    var height=parseFloat(canvas.style.height)||VH;
+    window.TL3D.resize(left,top,width,height);
   }
 }
 window.addEventListener('resize',resize);
@@ -111,7 +105,7 @@ function makeTouchBar(){
     'position:fixed;left:0;right:0;bottom:0;height:96px;' +
     'padding:8px 16px calc(8px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:space-between;gap:12px;' +
+    'justify-content:space-between;gap:12px;'
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
     'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
@@ -667,24 +661,41 @@ function drawTutorialTip(){
   text(tutorialTip,x+w/2+8,y+24,11,tutorialTipKind==='success'?'#c9ffed':'#e0faff');
   ctx.restore();
 }
-function drawLevel2D(){
-  var L=game.level;drawBackdrop();
-  for(var r=0;r<Core.H;r++)for(var c=0;c<Core.W;c++)if(L.grid[r]&&L.grid[r][c]===1)drawTile(c*TILE,r*TILE);
-  (L.oneways||[]).forEach(drawPlatform);
-  (L.movers||[]).forEach(function(m){drawPlatform(m);glow(m.x+8,m.y+3,Math.max(5,m.w-16),2,'#d99a78',8);});
-  (L.doors||[]).forEach(drawDoor);(L.plates||[]).forEach(drawPlate);(L.switches||[]).forEach(drawSwitch);(L.lasers||[]).forEach(drawLaser);
-  if(L.key&&!L.key.got)drawKey(L.key);(L.orbs||[]).forEach(function(o){if(!o.got)drawOrb(o);});
-  if(L.exit)drawExit(L.exit,L.hasKey&&!game.keyGot);
-  (game.ghosts||[]).forEach(drawGhost);if(game.player){var pl=game.player;ctx.save();ctx.globalAlpha=.16+.07*Math.sin(time*5);ctx.shadowColor='#65eaff';ctx.shadowBlur=22;ellipse(pl.x+pl.w/2,pl.y+pl.h*.58,pl.w*.85,pl.h*.68,'#45cfff');ctx.restore();drawFigure(pl,1,true);}
-  drawEchoFeedback();
-  if(game.player&&Math.abs(game.player.vx)>2){var p=game.player;ctx.save();ctx.globalAlpha=.4;for(var t=0;t<3;t++)glow(p.x-(p.vx>0?8+t*7:-p.w+8+t*7),p.y+10+t*6,7,2,t%2?'#d79b82':'#9ce5d0',7);ctx.restore();}
-  if(ring){ctx.save();ctx.globalAlpha=Math.max(0,1-ring.t/.9);ctx.strokeStyle='#62f3ff';ctx.lineWidth=4;ctx.shadowColor='#62f3ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*430,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*310,0,Math.PI*2);ctx.stroke();ctx.restore();}
-  drawParticles();if(flash>0){ctx.globalAlpha=flash*.3;rect(0,0,VW,VH,flashCol);ctx.globalAlpha=1;}
-  drawHUD();
-}
 function drawLevel(){
-  if(window.TL3D&&TL3D.ready){TL3D.render(game,time);drawHUD();}
-  else {if(window.TL3D&&TL3D.show)TL3D.show(false);drawLevel2D();}
+  var L=game.level;
+  var use3d=!!(window.TL3D&&window.TL3D.ready);
+
+  /* O 3D desenha o cenário e as entidades; o Canvas 2D mantém os overlays. */
+  if(use3d){
+    window.TL3D.render(game,time);
+  }else{
+    drawBackdrop();
+    for(var r=0;r<Core.H;r++)for(var c=0;c<Core.W;c++)if(L.grid[r]&&L.grid[r][c]===1)drawTile(c*TILE,r*TILE);
+    (L.oneways||[]).forEach(drawPlatform);
+    (L.movers||[]).forEach(function(m){drawPlatform(m);glow(m.x+8,m.y+3,Math.max(5,m.w-16),2,'#d99a78',8);});
+    (L.doors||[]).forEach(drawDoor);(L.plates||[]).forEach(drawPlate);(L.switches||[]).forEach(drawSwitch);(L.lasers||[]).forEach(drawLaser);
+    if(L.key&&!L.key.got)drawKey(L.key);
+    (L.orbs||[]).forEach(function(o){if(!o.got)drawOrb(o);});
+    if(L.exit)drawExit(L.exit,L.hasKey&&!game.keyGot);
+    (game.ghosts||[]).forEach(drawGhost);
+    if(game.player){
+      var pl=game.player;
+      ctx.save();ctx.globalAlpha=.16+.07*Math.sin(time*5);ctx.shadowColor='#65eaff';ctx.shadowBlur=22;
+      ellipse(pl.x+pl.w/2,pl.y+pl.h*.58,pl.w*.85,pl.h*.68,'#45cfff');ctx.restore();
+      drawFigure(pl,1,true);
+    }
+  }
+
+  drawEchoFeedback();
+  if(!use3d&&game.player&&Math.abs(game.player.vx)>2){
+    var p=game.player;ctx.save();ctx.globalAlpha=.4;
+    for(var t=0;t<3;t++)glow(p.x-(p.vx>0?8+t*7:-p.w+8+t*7),p.y+10+t*6,7,2,t%2?'#d79b82':'#9ce5d0',7);
+    ctx.restore();
+  }
+  if(ring){ctx.save();ctx.globalAlpha=Math.max(0,1-ring.t/.9);ctx.strokeStyle='#62f3ff';ctx.lineWidth=4;ctx.shadowColor='#62f3ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*430,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*310,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  drawParticles();
+  if(flash>0){ctx.globalAlpha=flash*.3;rect(0,0,VW,VH,flashCol);ctx.globalAlpha=1;}
+  drawHUD();
 }
 function drawHUD(){
   var L=game.level,g=GUIDES[levelIdx]||['OBJETIVO',L.hint||'Explora o espaço.'];
@@ -714,10 +725,12 @@ function drawLogo(){
 function button(label,x,y,w,h,fn,disabled){round(x+3,y+5,w,h,12,'rgba(0,0,0,.4)');ctx.save();if(!disabled){ctx.shadowColor='#d99a78';ctx.shadowBlur=15;}round(x,y,w,h,12,gradient(x,y,w,h,disabled?[[0,'#403747'],[1,'#211e30']]:[[0,'#76545f'],[.22,'#4e3a50'],[1,'#29263c']]));ctx.restore();outline(x+.5,y+.5,w-1,h-1,12,disabled?'#625363':'#e2a47f',1.4);rect(x+12,y+5,w-24,2,disabled?'#625363':'#f1c09a');rect(x+10,12+y,2,h-24,disabled?'#625363':'#8fdac4');text(label,x+w/2,y+h/2+7,16,disabled?'#928494':'#fff0dc');if(!disabled)menuItems.push({x:x,y:y,w:w,h:h,fn:fn});}
 function heading(t,sub){text(t,VW/2,78,30,'#fff0dc');glow(VW/2-120,91,240,2,'#d99a78',10);if(sub)text(sub,VW/2,116,11,'#c9a99f');}
 function render(){
+  if(window.TL3D){
+    window.TL3D.show(!!window.TL3D.ready&&(state==='play'||state==='pause'||state==='win'));
+  }
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(SCALEX,0,0,SCALEY,0,0);
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   setItems([]);
-  if(window.TL3D&&TL3D.ready)TL3D.show(state==='play'||state==='pause'||state==='win');
   if(state==='play'||state==='pause'||state==='win')drawLevel();
   if(state==='menu'){
     drawMenuBG();drawLogo();
