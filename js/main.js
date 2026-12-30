@@ -259,6 +259,8 @@ function startSelect(){state='select';releaseAll();}
 function startPlay(i){freshGame(i);}
 function quitMenu(){state='menu';releaseAll();}
 function restart(){if(state==='play'&&game)game.loopT=game.level.loopTime;}
+/* Reinício completo da sala, sem perder o progresso desbloqueado. */
+window.TLRestartRoom=function(){if(state!=='play'||!game)return false;freshGame(levelIdx);window.dispatchEvent(new Event('tl-room-restarted'));return true;};
 function pause(){if(state==='play'){state='pause';releaseAll();}else if(state==='pause')state='play';}
 window.addEventListener('keydown',function(e){
   if(window.AudioSys){try{AudioSys.unlock();if(save.opts.music)AudioSys.startMusic();}catch(err){}}
@@ -294,12 +296,15 @@ function gradient(x,y,w,h,stops,horiz){var g=horiz?ctx.createLinearGradient(x,y,
 function glow(x,y,w,h,c,b){ctx.save();ctx.shadowColor=c;ctx.shadowBlur=b||12;rect(x,y,w,h,c);ctx.restore();}
 function text(s,x,y,size,c,align){ctx.fillStyle=c;ctx.font='bold '+size+'px monospace';ctx.textAlign=align||'center';ctx.fillText(String(s),x,y);}
 function panel(x,y,w,h,accent){
-  round(x+4,y+6,w,h,10,'rgba(0,0,0,.48)');
-  round(x,y,w,h,10,gradient(x,y,w,h,[[0,'#55404d'],[.16,'#342b40'],[.58,'#242337'],[1,'#151927']]));
-  outline(x+.5,y+.5,w-1,h-1,10,'rgba(230,177,143,.42)',1);
-  rect(x+12,y+8,w-24,1,'rgba(255,238,216,.2)');
-  if(accent){rect(x+10,y+2,w-20,2,accent);glow(x+10,y+2,w-20,2,accent,9);}
-  for(var i=0;i<4;i++){circle(x+12+i*5,y+h-10,1,'rgba(225,169,135,.62)');}
+  /* Painel de comando com profundidade, moldura dupla e brilho discreto. */
+  ctx.save();ctx.shadowColor=accent||'#42dfff';ctx.shadowBlur=18;
+  round(x+5,y+7,w,h,16,'rgba(0,0,0,.58)');ctx.restore();
+  round(x,y,w,h,16,gradient(x,y,w,h,[[0,'rgba(17,35,66,.98)'],[.42,'rgba(12,23,48,.98)'],[1,'rgba(7,13,30,.99)']]));
+  outline(x+.5,y+.5,w-1,h-1,16,'rgba(105,220,255,.62)',1.3);
+  outline(x+5,y+5,w-10,h-10,12,'rgba(190,224,255,.10)',1);
+  rect(x+17,y+10,w-34,1,'rgba(225,248,255,.24)');
+  if(accent){rect(x+16,y+2,w-32,3,accent);glow(x+16,y+2,w-32,3,accent,12);}
+  for(var i=0;i<4;i++){circle(x+16+i*6,y+h-13,1.2,'rgba(110,225,255,.65)');}
 }
 function burst(x,y,col,n,power){
   for(var i=0;i<n;i++){var a=Math.random()*Math.PI*2,v=(.4+Math.random())*(power||2);particles.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35+Math.random()*.7,max:1.05,size:1+Math.random()*3,col:col});}
@@ -738,7 +743,23 @@ function drawLogo(){
   glow(72,240,255,3,'#52eaff',13);text('EXPLORA O DESCONHECIDO.',72,270,11,'#9cb9d7','left');text('A TUA PRÓXIMA PARAGEM É OUTRO PLANETA.',72,294,9,'#7beaff','left');text('CADA CICLO CRIA UMA SOMBRA. USA O TEU PASSADO!',72,322,9,'#8fffea','left');
   for(var i=0;i<12;i++)rect(72+i*20,306,12,2,i<Math.floor((Math.sin(time*2)+1)*5+2)?'#5aeaff':'#20344e');
 }
-function button(label,x,y,w,h,fn,disabled){round(x+3,y+5,w,h,12,'rgba(0,0,0,.4)');ctx.save();if(!disabled){ctx.shadowColor='#d99a78';ctx.shadowBlur=15;}round(x,y,w,h,12,gradient(x,y,w,h,disabled?[[0,'#403747'],[1,'#211e30']]:[[0,'#76545f'],[.22,'#4e3a50'],[1,'#29263c']]));ctx.restore();outline(x+.5,y+.5,w-1,h-1,12,disabled?'#625363':'#e2a47f',1.4);rect(x+12,y+5,w-24,2,disabled?'#625363':'#f1c09a');rect(x+10,12+y,2,h-24,disabled?'#625363':'#8fdac4');text(label,x+w/2,y+h/2+7,16,disabled?'#928494':'#fff0dc');if(!disabled)menuItems.push({x:x,y:y,w:w,h:h,fn:fn});}
+function button(label,x,y,w,h,fn,disabled){
+  /* Botões com relevo e identidade luminosa; a caixa de toque mantém-se igual. */
+  var accent=disabled?'#53657e':(/VOLTAR|ABANDONAR|MENU PRINCIPAL/.test(label)?'#b18bff':(/SALA|PRÓXIMA|INICIAR|CONTINUAR|RETOMAR/.test(label)?'#55e8df':'#68bfff'));
+  var top=disabled?'#24334b':(/VOLTAR|ABANDONAR|MENU PRINCIPAL/.test(label)?'#30294e':'#16466a');
+  var bottom=disabled?'#151e32':(/VOLTAR|ABANDONAR|MENU PRINCIPAL/.test(label)?'#171a35':'#10243f');
+  ctx.save();ctx.shadowColor=accent;ctx.shadowBlur=disabled?0:12;
+  round(x+2,y+5,w,h,13,'rgba(0,0,0,.56)');
+  round(x,y,w,h,13,gradient(x,y,w,h,[[0,top],[.48,'#1b3455'],[1,bottom]]));ctx.restore();
+  outline(x+.5,y+.5,w-1,h-1,13,disabled?'#40516c':accent,1.5);
+  outline(x+4,y+4,w-8,h-8,10,'rgba(220,247,255,.10)',1);
+  rect(x+14,y+5,w-28,2,disabled?'#43516a':'rgba(226,251,255,.72)');
+  rect(x+10,y+12,3,h-24,accent);
+  if(!disabled){ctx.save();ctx.globalAlpha=.16;round(x+15,y+h-9,w-30,2,1,accent);ctx.restore();}
+  var fs=label.length>25?12:(label.length>19?13:15);
+  text(label,x+w/2+3,y+h/2+6,fs,disabled?'#71819b':'#f0fbff');
+  if(!disabled)menuItems.push({x:x,y:y,w:w,h:h,fn:fn});
+}
 function heading(t,sub){text(t,VW/2,78,30,'#fff0dc');glow(VW/2-120,91,240,2,'#d99a78',10);if(sub)text(sub,VW/2,116,11,'#c9a99f');}
 function render(){
   if(window.TL3D){
@@ -752,14 +773,16 @@ function render(){
     drawMenuBG();drawLogo();
     ctx.save();ctx.globalAlpha=.78;ctx.translate(700,350);ctx.fillStyle='#142d4b';ctx.beginPath();ctx.moveTo(-115,23);ctx.lineTo(-44,-9);ctx.lineTo(67,-2);ctx.lineTo(125,27);ctx.lineTo(45,48);ctx.lineTo(-76,43);ctx.closePath();ctx.fill();outline(-115,7,240,42,13,'#4a8bb0',1);
     glow(-15,34,53,4,'#55eaff',14);glow(75,27,19,3,'#b36aff',12);ctx.restore();
-    panel(55,335,350,230,'#d99a78');text('CENTRO DE COMANDO ESPACIAL',78,366,10,'#f0bd96','left');
-    button('INICIAR MISSÃO',82,390,295,48,startSelect,false);
-    button('CONTINUAR  //  SALA '+Math.min(save.unlocked,LEVELS.length),82,450,295,42,function(){startPlay(Math.min(save.unlocked,LEVELS.length)-1);},save.unlocked<=1);
-    button('OPÇÕES',82,503,140,42,function(){state='options';},false);button('CRÉDITOS',237,503,140,42,function(){state='credits';},false);
+    panel(55,333,365,202,'#55e8df');
+    text('CENTRO DE COMANDO',82,360,11,'#8cefff','left');
+    text('ESCOLHE A TUA PRÓXIMA MISSÃO',82,378,9,'#91aeca','left');
+    button('INICIAR MISSÃO',82,390,310,43,startSelect,false);
+    button('CONTINUAR  //  SALA '+Math.min(save.unlocked,LEVELS.length),82,443,310,39,function(){startPlay(Math.min(save.unlocked,LEVELS.length)-1);},save.unlocked<=1);
+    button('OPÇÕES',82,492,147,34,function(){state='options';},false);button('CRÉDITOS',245,492,147,34,function(){state='credits';},false);
     text('COSMIC EXPLORER  •  DEEP SPACE',VW-18,VH-13,9,'#6787a8','right');
   }else if(state==='select'){
     drawMenuBG();heading('SELECIONA UMA SALA','MAPA ESTELAR  //  ACESSO: '+Math.min(save.unlocked,LEVELS.length)+' / '+LEVELS.length);
-    for(var i=0;i<LEVELS.length;i++){var cx=90+(i%5)*170,cy=145+Math.floor(i/5)*91,locked=i+1>save.unlocked;(function(idx,lock,x,y){panel(x-5,y-5,140,78,lock?'#625363':'#d99a78');button(lock?'BLOQUEADA':'SALA '+String(idx+1).padStart(2,'0'),x,y,130,68,function(){if(!lock)startPlay(idx);},lock);})(i,locked,cx,cy);}
+    for(var i=0;i<LEVELS.length;i++){var cx=90+(i%5)*170,cy=145+Math.floor(i/5)*91,locked=i+1>save.unlocked;(function(idx,lock,x,y){panel(x-5,y-5,140,78,lock?'#52627c':'#55e8df');text(lock?'ACESSO BLOQUEADO':'ACESSO DISPONÍVEL',x+65,y+7,7,lock?'#7d8ba2':'#79e9e7');button(lock?'BLOQUEADA':'SALA '+String(idx+1).padStart(2,'0'),x,y+8,130,59,function(){if(!lock)startPlay(idx);},lock);})(i,locked,cx,cy);}
     button('VOLTAR',22,VH-65,145,45,quitMenu,false);
   }else if(state==='options'){
     drawMenuBG();heading('CONFIGURAÇÕES','PREFERÊNCIAS DO SISTEMA');panel(VW/2-205,160,410,265,'#d99a78');
@@ -770,7 +793,7 @@ function render(){
     drawMenuBG();heading('CRÉDITOS','TEMPORAL DIVISION // PROJETO 07');panel(VW/2-260,155,520,250,'#9ce5d0');
     text('TIME LOOP',VW/2,215,29,'#80edff');text('Um jogo de plataformas e puzzles temporais',VW/2,260,15,'#d1e4f7');text('Desenvolvido em JavaScript e Canvas 2D',VW/2,294,13,'#93b4d3');text('Planetas • Asteroides • Jet pack • Ecos temporais',VW/2,326,12,'#bca2e8');text('Obrigado por explorares o ciclo.',VW/2,365,16,'#70ffd0');button('VOLTAR',VW/2-150,445,300,50,quitMenu,false);
   }else if(state==='pause'){
-    rect(0,0,VW,VH,'rgba(12,10,20,.84)');panel(VW/2-205,125,410,340,'#d99a78');heading('SISTEMA EM PAUSA','A SIMULAÇÃO FOI SUSPENSA');
+    rect(0,0,VW,VH,'rgba(3,8,22,.82)');panel(VW/2-205,125,410,340,'#55e8df');heading('SISTEMA EM PAUSA','A SIMULAÇÃO FOI SUSPENSA');
     button('RETOMAR',VW/2-145,210,290,52,pause,false);button('REINICIAR SALA',VW/2-145,278,290,52,function(){freshGame(levelIdx);},false);button('ABANDONAR MISSÃO',VW/2-145,346,290,52,quitMenu,false);
   }else if(state==='win'){
     rect(0,0,VW,VH,'rgba(12,10,20,.86)');panel(VW/2-260,105,520,380,'#9ce5d0');heading('SALA CONCLUÍDA','SINCRONIZAÇÃO TEMPORAL ESTÁVEL');
