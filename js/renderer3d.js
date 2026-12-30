@@ -303,12 +303,16 @@ function init() {
     (function(){
       var decor=new T.Group();group.add(decor);
       function at(obj,x,y,z){obj.position.set(x,H-y,z);return obj;}
-      /* Reator monumental ao fundo: vários anéis em rotação. */
+      /* Reator monumental ao fundo: vários anéis em rotação.
+         Segmentos adaptados a mobile/lowEnd para não pesar. */
+      var bigSeg = Q.lowEnd ? 40 : (mobile ? 64 : 120);
+      var midSeg = Q.lowEnd ? 36 : (mobile ? 56 : 100);
+      var circSeg = Q.lowEnd ? 28 : (mobile ? 40 : 64);
       var reactor=new T.Group();decor.add(reactor);at(reactor,480,266,-92);
-      var disc=mesh(reactor,new T.CircleGeometry(174,64),new T.MeshBasicMaterial({color:0x10285a,transparent:true,opacity:.22,depthWrite:false}),0,0,-5);
-      var outer=mesh(reactor,new T.TorusGeometry(190,3.5,12,120),new T.MeshBasicMaterial({color:0x36cfff,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
-      var inner=mesh(reactor,new T.TorusGeometry(148,2.2,10,100),new T.MeshBasicMaterial({color:0xc34cff,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}),0,0,2);
-      var core=mesh(reactor,new T.CircleGeometry(92,64),new T.MeshBasicMaterial({color:0x2466bd,transparent:true,opacity:.13,depthWrite:false}),0,0,-2);
+      var disc=mesh(reactor,new T.CircleGeometry(174,circSeg),new T.MeshBasicMaterial({color:0x10285a,transparent:true,opacity:.22,depthWrite:false}),0,0,-5);
+      var outer=mesh(reactor,new T.TorusGeometry(190,3.5,12,bigSeg),new T.MeshBasicMaterial({color:0x36cfff,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
+      var inner=mesh(reactor,new T.TorusGeometry(148,2.2,10,midSeg),new T.MeshBasicMaterial({color:0xc34cff,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}),0,0,2);
+      var core=mesh(reactor,new T.CircleGeometry(92,circSeg),new T.MeshBasicMaterial({color:0x2466bd,transparent:true,opacity:.13,depthWrite:false}),0,0,-2);
       var spokes=new T.Group();reactor.add(spokes);
       for(var sp=0;sp<12;sp++){var a=sp*Math.PI/6;var beam=mesh(spokes,new T.BoxGeometry(2,340,2),new T.MeshBasicMaterial({color:sp%2?0x3cecff:0xff59d6,transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false}),0,0,-1);beam.rotation.z=a;}
       halo(decor,480,266,430,0x246dff,.22);halo(decor,480,266,250,0x00dfff,.16);
