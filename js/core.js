@@ -255,9 +255,8 @@
     if (!ev.died) {
       for (i = 0; i < lvl.lasers.length; i++) {
         var lz = lvl.lasers[i];
-        var floorZone = pl.y + pl.h > lz.y && pl.y < lz.y + lz.h + 24;
         if (g.groups[lz.g] > 0) lz.firing = 0;
-        else if (floorZone && rectsOverlap(pl, { x: lz.x - 30, y: 0, w: lz.w + 60, h: LH })) lz.firing = 18;
+        else if (rectsOverlap(pl, { x: lz.x - 30, y: 0, w: lz.w + 60, h: LH })) lz.firing = 18;
         else if (lz.firing > 0) lz.firing--;
         if (lz.firing > 0 && rectsOverlap(pl, { x: lz.x, y: 0, w: lz.w, h: lz.y + lz.h })) {
           ev.died = true;
