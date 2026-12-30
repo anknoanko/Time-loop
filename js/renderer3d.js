@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 10.0 — BASE 2.5D ESTÁVEL + ASTRONAUTA ARTICULADO
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 12.0 — ESTAÇÃO ESPACIAL + FENDA TEMPORAL
    Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -54,11 +54,12 @@ function init() {
   var bg=canvasTex(W,H,function(x){
     /* Universo profundo: nebulosas discretas, estrelas e um planeta distante. */
     var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#030713');g.addColorStop(.52,'#09152d');g.addColorStop(1,'#17152f');x.fillStyle=g;x.fillRect(0,0,W,H);
-    radial(x,185,155,300,'rgba(48,105,205,.25)','rgba(48,105,205,0)');
-    radial(x,470,365,330,'rgba(119,49,151,.19)','rgba(119,49,151,0)');
-    radial(x,850,285,270,'rgba(24,118,151,.16)','rgba(24,118,151,0)');
+    radial(x,155,145,315,'rgba(50,91,178,.20)','rgba(50,91,178,0)');
+    radial(x,475,345,350,'rgba(151,42,128,.25)','rgba(151,42,128,0)');
+    radial(x,825,280,300,'rgba(190,104,48,.13)','rgba(190,104,48,0)');
+    radial(x,640,105,210,'rgba(92,43,156,.16)','rgba(92,43,156,0)');
     /* Filamentos de nebulosa, com contraste baixo para não competir com o jogo. */
-    for(var q=0;q<24;q++){x.strokeStyle=q%2?'rgba(87,142,220,.045)':'rgba(194,104,220,.035)';x.lineWidth=2;x.beginPath();x.ellipse(390+q*5,215+q*3,245+q*4,25+q*2,-.34,0,6.29);x.stroke();}
+    for(var q=0;q<24;q++){x.strokeStyle=q%2?'rgba(116,139,220,.055)':'rgba(225,105,184,.045)';x.lineWidth=2;x.beginPath();x.ellipse(390+q*5,215+q*3,245+q*4,25+q*2,-.34,0,6.29);x.stroke();}
     /* Campo estelar em três escalas. */
     for(var i=0;i<390;i++){var sx=(i*389)%W,sy=(i*211)%H,bright=.12+(i%11)/14,size=i%23===0?2:(i%5===0?1.5:1);x.fillStyle='rgba(218,235,255,'+bright+')';x.fillRect(sx,sy,size,size);}
     for(var j=0;j<28;j++){var sx2=(j*173+31)%W,sy2=(j*97+19)%H;x.strokeStyle='rgba(184,221,255,.24)';x.lineWidth=1;x.beginPath();x.moveTo(sx2-3,sy2);x.lineTo(sx2+3,sy2);x.moveTo(sx2,sy2-3);x.lineTo(sx2,sy2+3);x.stroke();}
@@ -266,17 +267,26 @@ function init() {
   }
   var level=null,group=null,items=[],ghosts=[],player=null;
   function build(L){if(group)group.traverse(function(o){if(o.isMesh){o.geometry.dispose();}if(o.isSprite&&o.material)o.material.dispose();});world.children.slice().forEach(function(c){c.traverse(function(o){if(o.isMesh)o.geometry.dispose();});world.remove(c);});level=L;items=[];ghosts=[];group=new T.Group();world.add(group);
-    /* Plataformas: geometria da versão 2.5D estável. Não acrescentar camadas aqui. */
+    /* Plataformas: módulos de estação espacial. Só muda a representação 3D;
+       as coordenadas e dimensões lógicas continuam exatamente iguais. */
     for(var r=0;r<L.grid.length;r++)for(var c=0;c<L.grid[r].length;c++)if(L.grid[r][c]===1){
       var x=c*32,y=r*32;
-      box(group,x,y,32,32,40,0x34508a,0);
-      box(group,x,y,32,6,41,0x55e6ff,0.45,0.5);
-      box(group,x+6,y+12,20,14,2,0x22355f,0,1.5);
+      box(group,x,y+3,32,29,40,0x263957,0);
+      box(group,x,y,32,5,43,0x9aa9bd,0.04,0.5);
+      box(group,x+1,y+1,30,2,44,(c+r)%4===0?0xffb86a:0x9b7acb,0.55,1);
+      box(group,x+3,y+9,26,17,3,0x172842,0,1.5);
+      box(group,x+5,y+11,22,2,4,0x52627d,0.08,3);
+      box(group,x+5,y+23,22,2,4,0x101c31,0,3);
+      box(group,x+2,y+7,2,19,3,0x5c7898,0.08,3);
+      box(group,x+28,y+7,2,19,3,0x5c7898,0.08,3);
+      if(c%2===0){box(group,x+8,y+15,4,3,2,0x58e6ed,0.75,4);box(group,x+20,y+15,4,3,2,0xff8a54,0.55,4);}
     }
     L.oneways.forEach(function(o){
-      box(group,o.x,o.y,o.w,10,30,0x6a5ab8,0.1);
-      box(group,o.x,o.y,o.w,3,31,0xc9a8ff,0.7,0.5);
-      for(var lx=o.x+8;lx<o.x+o.w-6;lx+=20)box(group,lx,o.y+6,6,3,2,0x66eeff,0.9,1.5);
+      box(group,o.x,o.y+2,o.w,8,34,0x34445f,0.02);
+      box(group,o.x,o.y,o.w,3,37,0xb7a4d5,0.12,0.5);
+      box(group,o.x,o.y+3,o.w,2,38,0xffb76b,0.72,1);
+      box(group,o.x+3,o.y+6,o.w-6,3,4,0x202c48,0,3);
+      for(var lx=o.x+8;lx<o.x+o.w-6;lx+=20){box(group,lx,o.y+5,5,2,3,0x63e9e5,0.9,4);box(group,lx+1,o.y+8,3,1,2,0x18253d,0,4);}
     });
     function add(obj,update){items.push(function(game,t){update(obj,game,t);});}
     function moving(make){var g=new T.Group();make(g);group.add(g);return g;}
@@ -298,24 +308,42 @@ function init() {
     (function(){
       var decor=new T.Group();group.add(decor);
       function at(obj,x,y,z){obj.position.set(x,H-y,z);return obj;}
-      /* Reator monumental ao fundo: vários anéis em rotação. */
-      var reactor=new T.Group();decor.add(reactor);at(reactor,480,266,-92);
-      var disc=mesh(reactor,new T.CircleGeometry(174,64),new T.MeshBasicMaterial({color:0x10285a,transparent:true,opacity:.22,depthWrite:false}),0,0,-5);
-      var outer=mesh(reactor,new T.TorusGeometry(190,3.5,12,120),new T.MeshBasicMaterial({color:0x36cfff,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
-      var inner=mesh(reactor,new T.TorusGeometry(148,2.2,10,100),new T.MeshBasicMaterial({color:0xc34cff,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}),0,0,2);
-      var temporal=mesh(reactor,new T.TorusGeometry(112,1.35,8,96),new T.MeshBasicMaterial({color:0x9af7ff,transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false}),0,0,4);
-      temporal.scale.set(1,.34,1);
-      var core=mesh(reactor,new T.CircleGeometry(92,64),new T.MeshBasicMaterial({color:0x2466bd,transparent:true,opacity:.13,depthWrite:false}),0,0,-2);
-      var spokes=new T.Group();reactor.add(spokes);
-      for(var sp=0;sp<12;sp++){var a=sp*Math.PI/6;var beam=mesh(spokes,new T.BoxGeometry(2,340,2),new T.MeshBasicMaterial({color:sp%2?0x3cecff:0xff59d6,transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false}),0,0,-1);beam.rotation.z=a;}
-      halo(decor,480,266,430,0x246dff,.22);halo(decor,480,266,250,0x00dfff,.16);
-      add(reactor,function(o,game,t){o.rotation.z=t*.075;outer.rotation.z=-t*.12;inner.rotation.z=t*.19;temporal.rotation.z=-t*.31;temporal.material.opacity=.32+Math.sin(t*2.6)*.16;spokes.rotation.z=-t*.035;core.material.opacity=.09+Math.sin(t*2.2)*.045;disc.material.opacity=.17+Math.sin(t*1.4)*.035;});
+      /* FENDA TEMPORAL: uma anomalia elíptica em profundidade, não um alvo radial plano. */
+      var reactor=new T.Group();decor.add(reactor);at(reactor,590,245,-104);
+      var disc=mesh(reactor,new T.CircleGeometry(132,64),new T.MeshBasicMaterial({color:0x100d2b,transparent:true,opacity:.58,depthWrite:false}),0,0,-8);
+      var outer=mesh(reactor,new T.TorusGeometry(158,5.2,12,120),new T.MeshBasicMaterial({color:0xd56cff,transparent:true,opacity:.78,blending:T.AdditiveBlending,depthWrite:false}),0,0,0);
+      outer.scale.set(1.05,.68,1);
+      var shell=mesh(reactor,new T.TorusGeometry(137,2.4,8,112),new T.MeshBasicMaterial({color:0xffbd76,transparent:true,opacity:.64,blending:T.AdditiveBlending,depthWrite:false}),0,0,3);
+      shell.scale.set(.92,.56,1);
+      var inner=mesh(reactor,new T.TorusGeometry(104,3.2,10,100),new T.MeshBasicMaterial({color:0x62e8f0,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),0,0,6);
+      inner.scale.set(1,.48,1);
+      var temporal=mesh(reactor,new T.TorusGeometry(77,1.7,8,96),new T.MeshBasicMaterial({color:0xff8dce,transparent:true,opacity:.76,blending:T.AdditiveBlending,depthWrite:false}),0,0,9);
+      temporal.scale.set(.82,.36,1);
+      var core=mesh(reactor,new T.CircleGeometry(72,64),new T.MeshBasicMaterial({color:0x070b20,transparent:true,opacity:.86,depthWrite:false}),0,0,1);
+      var coreGlow=mesh(reactor,new T.CircleGeometry(38,48),new T.MeshBasicMaterial({color:0x9c4cff,transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false}),0,0,4);
+      var orbit=new T.Group();reactor.add(orbit);
+      for(var sp=0;sp<7;sp++){
+        var a=sp*Math.PI*2/7,rad=94+(sp%3)*15;
+        var shard=mesh(orbit,new T.OctahedronGeometry(4+(sp%3)*1.5,0),new T.MeshBasicMaterial({color:sp%2?0x68f2ed:0xffa4dd,transparent:true,opacity:.86,blending:T.AdditiveBlending,depthWrite:false}),Math.cos(a)*rad,Math.sin(a)*rad*.43,10+(sp%2)*5);
+        shard.rotation.z=a;
+      }
+      var arcA=mesh(reactor,new T.TorusGeometry(184,1.1,6,96,Math.PI*1.25),new T.MeshBasicMaterial({color:0x64dff1,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}),0,0,-2);arcA.scale.set(1.12,.62,1);
+      var arcB=mesh(reactor,new T.TorusGeometry(196,1.1,6,96,Math.PI*1.05),new T.MeshBasicMaterial({color:0xffa45f,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false}),0,0,-1);arcB.scale.set(.88,.52,1);arcB.rotation.z=2.2;
+      halo(decor,590,245,360,0x8e43d8,.22);halo(decor,590,245,210,0xff62bd,.13);
+      add(reactor,function(o,game,t){
+        o.rotation.z=Math.sin(t*.17)*.055;
+        outer.rotation.z=t*.12;shell.rotation.z=-t*.19;inner.rotation.z=t*.27;temporal.rotation.z=-t*.38;
+        orbit.rotation.z=t*.34;arcA.rotation.z=-t*.08;arcB.rotation.z=t*.11;
+        temporal.material.opacity=.55+Math.sin(t*2.7)*.2;
+        coreGlow.material.opacity=.15+Math.sin(t*2.1)*.11;
+        disc.material.opacity=.48+Math.sin(t*1.3)*.06;
+      });
       /* Torres laterais com janelas iluminadas. */
       var towers=new T.Group();decor.add(towers);
       for(var side=0;side<2;side++){var tx=side?850:110;for(var tier=0;tier<5;tier++){var yy=110+tier*72,ww=side?70:82;
         mesh(towers,new T.BoxGeometry(ww,66,34),mat(0x15294d,.08,.72),tx-480,H-yy-33,-48-tier);
-        mesh(towers,new T.BoxGeometry(ww+5,3,38),mat(side?0xff4fc8:0x39dfff,.72,.92),tx-480,H-yy-3,-25-tier);
-        for(var win=0;win<3;win++){var wx=tx-480-ww/2+13+win*22;mesh(towers,new T.BoxGeometry(7,22,2),new T.MeshBasicMaterial({color:(tier+win+side)%3?0x3cbbff:0xff61d2,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false}),wx,H-yy-35,-23-tier);}
+        mesh(towers,new T.BoxGeometry(ww+5,3,38),mat(side?0xff8b63:0xb66bda,.72,.92),tx-480,H-yy-3,-25-tier);
+        for(var win=0;win<3;win++){var wx=tx-480-ww/2+13+win*22;mesh(towers,new T.BoxGeometry(7,22,2),new T.MeshBasicMaterial({color:(tier+win+side)%3?0x55d8dc:0xffb66b,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false}),wx,H-yy-35,-23-tier);}
       }}
       /* Colunas de energia verticais nas extremidades. */
       var columns=[];
