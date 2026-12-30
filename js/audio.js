@@ -137,6 +137,17 @@ var AudioSys = (function () {
       var c = ensure(); if (!c || musicTimer) return;
       nextStepTime = c.currentTime + 0.08; musicTimer = setInterval(scheduler, 25);
     },
-    stopMusic: function () { if (musicTimer) clearInterval(musicTimer); musicTimer = null; }
+    stopMusic: function () { if (musicTimer) clearInterval(musicTimer); musicTimer = null; },
+    close: function () {
+      if (musicTimer) clearInterval(musicTimer);
+      musicTimer = null;
+      if (ctx && ctx.close) { try { ctx.close(); } catch (e) {} }
+      ctx = null;
+    }
   };
 })();
+
+/* Liberta o AudioContext quando a página é fechada (evita "leak" de áudio em mobile). */
+window.addEventListener('pagehide', function () {
+  if (window.AudioSys && AudioSys.close) { try { AudioSys.close(); } catch (e) {} }
+});
