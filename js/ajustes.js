@@ -26,6 +26,21 @@
       c = c.replace(a, function () { return 'if(stats.loops===0&&game.loopT<6){' + a; })
            .replace(b, function () { return b + '}'; });
     }
+    /* 3. Textos das salas novas */
+    [['SOBREVIVE AO CICLO', 'Calcula os saltos antes do reinício temporal.', 'ABISMOS', 'Salto duplo nos fossos. Cuidado com o laser móvel.'],
+     ['COORDENA OS ECOS', 'Usa ciclos diferentes para ativar os dois botões.', 'ALTO E BAIXO', 'Duas sombras, duas placas. Salta o plasma do alien.'],
+     ['RECUPERA A CHAVE', 'Abre o caminho e alcança a chave.', 'COFRE SUSPENSO', 'Uma sombra abre a porta. Sobe para apanhar a chave.'],
+     ['PORTA TEMPORAL', 'Ativa o interruptor e atravessa rapidamente.', 'CONTRA-RELÓGIO', 'Sombra no interruptor. Foge ao laser e ao plasma.']
+    ].forEach(function (t) {
+      c = c.replace("['" + t[0] + "','" + t[1] + "']", function () { return "['" + t[2] + "','" + t[3] + "']"; });
+    });
+    /* 4. Estrelas no ecrã de vitória */
+    var v = "text('SALA '+(levelIdx+1)+'  //  '+game.level.name,VW/2,180,15,'#dffaff');";
+    c = c.replace(v, function () {
+      return v + "var need=game.level.plates.length+game.level.switches.length;" +
+        "var est=stats.loops<=need?3:(stats.loops<=need+2?2:1);" +
+        "text('★★★'.slice(0,est)+'☆☆☆'.slice(0,3-est),VW/2,254,32,'#ffd66b');";
+    });
     correr(c);
   }).catch(original);
 })();
