@@ -249,6 +249,14 @@ function startSelect(){state='select';releaseAll();}
 function startPlay(i){freshGame(i);}
 function quitMenu(){state='menu';releaseAll();}
 function restart(){if(state==='play'&&game)game.loopT=game.level.loopTime;}
+/* API pública usada por melhorias.js para reiniciar a sala inteira. */
+window.TLRestartRoom=function(){
+  if(state!=='play'&&state!=='pause'&&state!=='win')return false;
+  freshGame(levelIdx);
+  releaseAll();
+  try{window.dispatchEvent(new Event('tl-room-restarted'));}catch(e){}
+  return true;
+};
 function pause(){if(state==='play'){state='pause';releaseAll();}else if(state==='pause')state='play';}
 window.addEventListener('keydown',function(e){
   if(window.AudioSys){try{AudioSys.unlock();if(save.opts.music)AudioSys.startMusic();}catch(err){}}
