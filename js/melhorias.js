@@ -274,10 +274,13 @@
     var salto = barra.querySelector('button[aria-label="jump"]');
     if (!resetCiclo || !salto) return false;
 
-    /* Ordem: esquerda, direita, salto, apagar sombra, reiniciar sala, ciclo. */
-    barra.insertBefore(salto, b);
-    barra.insertBefore(b, reiniciar);
-    barra.insertBefore(reiniciar, resetCiclo);
+    /* Reordena com appendChild: move os botões existentes sem usar
+       referências que ainda não pertencem à barra (isso causava NotFoundError).
+       Ordem: esquerda, direita, salto, apagar sombra, reiniciar sala, ciclo. */
+    barra.appendChild(salto);
+    barra.appendChild(b);
+    barra.appendChild(reiniciar);
+    barra.appendChild(resetCiclo);
 
     Array.prototype.forEach.call(barra.querySelectorAll('button'), function (botao) {
       var largo = botao === resetCiclo || botao === b || botao === reiniciar;
