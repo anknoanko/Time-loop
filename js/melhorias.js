@@ -188,3 +188,79 @@
   }
   desenhar();
 })();
+
+/* Sombras mais claras: todas repetem, mostram o caminho e dá para apagar a última. */
+(function () {
+  var Core = window.TLCore;
+  if (!Core) return;
+  var passo = Core.stepGame, jogo = null, caminhos = [], agora = [], quando = 0;
+  Core.stepGame = function (g, input) {
+    if (g !== jogo) { jogo = g; caminhos = []; agora = []; }
+    if (g.tick % 4 === 0) agora.push([g.player.x + 10, g.player.y + 14]);
+    var antes = g.rec.length;
+    var ev = passo(g, input);
+    quando = Date.now();
+    if (ev.loopReset) {
+      if (antes >= 4) caminhos.push(agora);
+      caminhos = caminhos.slice(-g.ghosts.length || caminhos.length);
+      if (!g.ghosts.length) caminhos = [];
+      agora = [];
+      var s = g.level.spawn;
+      g.ghosts.forEach(function (h) {
+        h.cursor = 0; h.done = false;
+        h.ent = { x: s.x, y: s.y, w: 20, h: 28, vx: 0, vy: 0, onGround: false, coyote: 0, jbuf: 0, jumpsUsed: 0, standingOn: null, dead: false };
+      });
+    }
+    return ev;
+  };
+
+  if (typeof document === 'undefined') return;
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '↶ sombra';
+  b.style.cssText = 'position:fixed;left:6px;bottom:106px;z-index:10000;padding:9px 12px;display:none;' +
+    'border-radius:20px;border:2px solid #8fffea;background:#142d4b;color:#fff;font:bold 14px monospace';
+  b.addEventListener('click', function () {
+    if (!jogo || !jogo.ghosts.length) return;
+    jogo.ghosts.pop(); caminhos.pop();
+    jogo.rec = [];
+    jogo.loopT = jogo.level.loopTime; /* recomeça o ciclo sem gravar */
+    b.blur();
+  });
+  document.body.appendChild(b);
+
+  var cv = document.createElement('canvas'), x = cv.getContext('2d');
+  cv.width = 960; cv.height = 544;
+  cv.style.cssText = 'position:absolute;z-index:2;pointer-events:none';
+  document.body.appendChild(cv);
+  var cores = ['#8fffea', '#ffd66b', '#ff8ad8', '#9db4ff'];
+  function desenhar() {
+    requestAnimationFrame(desenhar);
+    x.clearRect(0, 0, 960, 544);
+    var base = document.getElementById('game');
+    var ativo = jogo && base && !jogo.won && Date.now() - quando < 300;
+    b.style.display = ativo && jogo.ghosts.length ? 'block' : 'none';
+    if (!ativo) return;
+    cv.style.left = base.style.left; cv.style.top = base.style.top;
+    cv.style.width = base.style.width; cv.style.height = base.style.height;
+    caminhos.forEach(function (c, i) {
+      if (!c.length) return;
+      x.fillStyle = cores[i % 4]; x.globalAlpha = 0.45;
+      c.forEach(function (p) { x.fillRect(p[0] - 2, p[1] - 2, 4, 4); });
+      var f = c[c.length - 1];
+      x.globalAlpha = 1; x.strokeStyle = cores[i % 4]; x.lineWidth = 2;
+      x.beginPath(); x.arc(f[0], f[1], 20, 0, 6.29); x.stroke();
+      x.font = 'bold 14px monospace'; x.textAlign = 'center';
+      x.fillText(String(i + 1), f[0], f[1] - 26);
+    });
+    if (jogo.level.plates.length || jogo.level.switches.length) {
+      var msg = jogo.ghosts.length
+        ? 'As sombras repetem o caminho e ficam no círculo. ↶ apaga a última.'
+        : 'Vai até ao botão e toca em ↻ : fica lá uma sombra tua.';
+      x.globalAlpha = 0.85; x.fillStyle = '#07152b'; x.fillRect(200, 521, 560, 21);
+      x.globalAlpha = 1; x.fillStyle = '#dffaff'; x.font = 'bold 13px monospace'; x.textAlign = 'center';
+      x.fillText(msg, 480, 536);
+    }
+  }
+  desenhar();
+})();
