@@ -114,8 +114,8 @@ function init() {
   function box(parent,x,y,w,h,d,col,glow,front,op){return mesh(parent,new T.BoxGeometry(w,h,d),mat(col,glow,op),x+w/2,H-y-h/2,(front||0)-d/2);}
   function halo(parent,x,y,size,col,op){var s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,opacity:op===undefined?.6:op,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,H-y,13);s.scale.set(size,size,1);parent.add(s);return s;}
   function panel(parent,x,y,w,h,col){box(parent,x,y,w,h,3,col,0,2);box(parent,x+3,y+3,w-6,2,2,0xbcecff,.35,4);}
-  /* UPGRADE 8.0 — personagem articulado e resposta cinematográfica com poses de corrida, salto e queda.
-     Mantém a API e as coordenadas do TIME LOOP; só altera a representação. */
+  /* UPGRADE 14.1 — astronauta articulado com postura de voo por jetpack.
+     Mantém a API, a física e as coordenadas do TIME LOOP; só altera a representação. */
   function astronaut(ghost){
     var g=new T.Group(),op=ghost?.55:1,glow=ghost?.92:.22;
     var suit=ghost?0x75f5ff:0xe9f5ff,trim=ghost?0x20d9f4:0xff9a55;
@@ -189,7 +189,25 @@ function init() {
     }
     var scarfTip=ell(g,1.8,1.4,1.5,ghost?0x9effff:0xffc07a,-15,7,2,.75);
     var ring=part(g,new T.TorusGeometry(11,ghost?1.05:.65,6,Q.torus),ghost?0x43f4ff:0x5abfff,ghost?.9:.35);
-    var flame=halo(g,-9,H+13,ghost?24:19,ghost?0x42efff:0x44ddff,.85);
+    /* Jetpack visual: chama física em camadas, orientada para baixo.
+       Não aplica força nem altera a velocidade do jogador — é apenas animação. */
+    var flame=new T.Group();flame.position.set(-7,-17,-5);g.add(flame);
+    function jetCone(radius,height,color,opacity){
+      var material=new T.MeshBasicMaterial({color:color,transparent:true,opacity:opacity,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+      var cone=new T.Mesh(new T.ConeGeometry(radius,height,Math.max(7,Q.cylinder),1,true),material);
+      cone.rotation.z=Math.PI;flame.add(cone);return cone;
+    }
+    var jetOuter=jetCone(5.1,19,ghost?0x36eaff:0xff6a24,ghost?.58:.72);
+    var jetMiddle=jetCone(3.35,15,ghost?0x9fffff:0xffb52e,ghost?.78:.92);
+    var jetCore=jetCone(1.65,10,0xfff4cf,ghost?.9:1);
+    var jetGlow=halo(flame,0,-8,ghost?23:19,ghost?0x48eaff:0xff8a35,.9);
+    jetGlow.position.z=2;
+    var flameBits=[];
+    for(var fi=0;fi<4;fi++){
+      var bit=halo(flame,(fi%2?1:-1)*(1.2+fi*.45),-10-fi*2,ghost?5:4,ghost?0x8fffff:(fi%2?0xffd15a:0xff7138),.75);
+      bit.position.z=3;flameBits.push(bit);
+    }
+    flame.visible=false;
     var aura=halo(g,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);
     /* Onda de energia na aterragem — puramente visual. */
     var impactRing=new T.Mesh(new T.TorusGeometry(8,.72,6,Q.torus),new T.MeshBasicMaterial({color:ghost?0x65f7ff:0x70eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
@@ -235,18 +253,14 @@ function init() {
         u.arms[1].shoulder.rotation.z=stride*.23+.06;
         u.arms[0].elbow.rotation.z=.18+stepA*.12;
         u.arms[1].elbow.rotation.z=.18+stepB*.12;
-      }else if(rising){
-        u.legs[0].hip.rotation.z=-.42;u.legs[1].hip.rotation.z=.48;
-        u.legs[0].knee.rotation.z=.72;u.legs[1].knee.rotation.z=.82;
-        u.legs[0].boot.rotation.z=.18;u.legs[1].boot.rotation.z=-.12;
-        u.arms[0].shoulder.rotation.z=-.9;u.arms[1].shoulder.rotation.z=.9;
-        u.arms[0].elbow.rotation.z=.5;u.arms[1].elbow.rotation.z=.5;
-      }else if(falling){
-        u.legs[0].hip.rotation.z=-.2;u.legs[1].hip.rotation.z=.2;
-        u.legs[0].knee.rotation.z=.25;u.legs[1].knee.rotation.z=.25;
-        u.legs[0].boot.rotation.z=0;u.legs[1].boot.rotation.z=0;
-        u.arms[0].shoulder.rotation.z=-1.18;u.arms[1].shoulder.rotation.z=1.18;
-        u.arms[0].elbow.rotation.z=.72;u.arms[1].elbow.rotation.z=.72;
+      }else if(!ground){
+        /* Voo com jetpack: postura compacta e controlada, sem pose de salto.
+           Braços junto ao fato, pernas ligeiramente dobradas e botas alinhadas. */
+        u.legs[0].hip.rotation.z=-.16;u.legs[1].hip.rotation.z=-.10;
+        u.legs[0].knee.rotation.z=.48;u.legs[1].knee.rotation.z=.42;
+        u.legs[0].boot.rotation.z=-.18;u.legs[1].boot.rotation.z=-.14;
+        u.arms[0].shoulder.rotation.z=-.24;u.arms[1].shoulder.rotation.z=.24;
+        u.arms[0].elbow.rotation.z=.38;u.arms[1].elbow.rotation.z=.38;
       }else{
         var breathe=Math.sin(t*2.7);
         u.legs[0].hip.rotation.z=.035*breathe;u.legs[1].hip.rotation.z=-.035*breathe;
@@ -259,9 +273,9 @@ function init() {
       u.body.rotation.z=ground?Math.sin(phase)*.012*speed:Math.max(-.10,Math.min(.10,vx*.012));
       u.body.scale.y=1-impact*.18;
       u.body.scale.x=1+impact*.09;
-      u.torso.rotation.z=ground?-.045*speed+Math.sin(phase)*.018*speed:rising?-.14:falling?.09:0;
-      u.head.rotation.z=ground?Math.sin(t*2.4)*.012:rising?-.10:falling?.08:0;
-      u.head.position.y=14+(ground?Math.sin(phase*2)*.16*speed:0)-impact*1.2;
+      u.torso.rotation.z=ground?-.045*speed+Math.sin(phase)*.018*speed:Math.max(-.10,Math.min(.10,vx*.009))-.035;
+      u.head.rotation.z=ground?Math.sin(t*2.4)*.012:Math.max(-.035,Math.min(.035,vx*.004));
+      u.head.position.y=14+(ground?Math.sin(phase*2)*.16*speed:Math.sin(t*8)*.10)-impact*1.2;
       u.ring.rotation.z=t*(u.ghost?1.2:.45);
       if(u.ghost)u.ring.material.opacity=.68+.18*Math.sin(t*5);
       /* Cachecol responde à velocidade e à direção vertical. */
@@ -274,7 +288,26 @@ function init() {
       var pts=[base,p1,p2,p3,p4];
       for(var si=0;si<u.scarfLinks.length;si++)updateLink(u.scarfLinks[si],pts[si],pts[si+1]);
       u.scarfTip.position.set(p4.x,p4.y,p4.z);
-      u.flame.visible=!ground;u.flame.material.opacity=!ground?.55+Math.min(.4,Math.abs(vy)*.025):.08;
+      /* Intensidade do jato acompanha a fase vertical; chama sempre aponta para baixo. */
+      if(u.flame){
+        var thrust=ground?0:(rising?1:falling?.48:.72);
+        var pulse=.88+.12*Math.sin(t*31);
+        u.flame.visible=thrust>.02;
+        u.flame.scale.set(1,thrust*pulse,1);
+        u.flame.rotation.z=Math.sin(t*17)*.035;
+        u.flame.children.forEach(function(c,i){
+          if(c.material&&c.material.opacity!==undefined){
+            var base=i===0?.72:(i===1?.92:(i===2?1:.9));
+            c.material.opacity=base*thrust*pulse;
+          }
+        });
+        for(var fb=0;fb<4;fb++){
+          var bit=u.flame.children[fb+4];
+          bit.material.opacity=thrust*(.48+.38*Math.sin(t*24+fb*2));
+          bit.position.x=(fb%2?1:-1)*(1.2+fb*.45)+Math.sin(t*19+fb)*.8;
+          bit.position.y=-10-fb*2-Math.abs(Math.sin(t*21+fb))*3;
+        }
+      }
       u.aura.material.opacity=u.ghost?.28+.12*Math.sin(t*6):.08+.035*Math.sin(t*3)+impact*.16;
       g.rotation.z=!ground?Math.max(-.09,Math.min(.09,vx*.012)):0;
       u.wasGrounded=ground;
