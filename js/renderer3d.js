@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 15.1 — ASTRONAUTA DETALHADO + JETPACK
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 15.2 — ASTRONAUTA EVA REFORÇADO
    Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -114,7 +114,7 @@ function init() {
   function box(parent,x,y,w,h,d,col,glow,front,op){return mesh(parent,new T.BoxGeometry(w,h,d),mat(col,glow,op),x+w/2,H-y-h/2,(front||0)-d/2);}
   function halo(parent,x,y,size,col,op){var s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,opacity:op===undefined?.6:op,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,H-y,13);s.scale.set(size,size,1);parent.add(s);return s;}
   function panel(parent,x,y,w,h,col){box(parent,x,y,w,h,3,col,0,2);box(parent,x+3,y+3,w-6,2,2,0xbcecff,.35,4);}
-  /* UPGRADE 15.0 — astronauta em perfil lateral com jetpack visível.
+  /* UPGRADE 15.2 — astronauta EVA em perfil lateral com jetpack visível.
      Mantém a API, a física e as coordenadas do TIME LOOP; só altera a representação. */
   function astronaut(ghost){
     var g=new T.Group(),op=ghost?.55:1,glow=ghost?.92:.22;
@@ -155,9 +155,19 @@ function init() {
     }
     var packBadge=part(g,new T.BoxGeometry(3.2,2.2,.5),ghost?0x8fffff:0x55d8ed,.65);
     packBadge.position.set(-8,1.4,5.2);
+    var packSpine=part(g,new T.BoxGeometry(2.0,15.2,2.0),ghost?0x72f6ff:0xb1c3d4,.2);
+    packSpine.position.set(-8,-1,5.2);
+    var packWarning=part(g,new T.BoxGeometry(4.5,1.15,.35),ghost?0xb5ffff:0xffb45e,.35);
+    packWarning.position.set(-8,-4.8,5.45);
+    for(var tankSide=-1;tankSide<=1;tankSide+=2){
+      var tank=part(g,new T.CylinderGeometry(1.45,1.65,8.4,12),ghost?0x1b9fbb:0x506a85,.2);
+      tank.rotation.z=Math.PI/2;tank.position.set(-8+tankSide*4.9,-1.2,1.8);
+      var tankCap=part(g,new T.SphereGeometry(1.55,10,8),ghost?0x77faff:0xa8b9ca,.25);
+      tankCap.position.set(-8+tankSide*4.9,-5.5,1.8);
+    }
     ell(g,2.8,2.8,2.4,ghost?0x6fffff:0x4bdfff,-8,-8,0,.9);
     /* Anca e tronco separados para permitir inclinação */
-    ell(pelvis,6.8,5.2,5.0,ghost?0x45d9ed:0x8b5267,0,-5,0,.2);
+    ell(pelvis,6.8,5.2,5.0,ghost?0x45d9ed:0xd9e5ef,0,-5,0,.2);
     var torso=new T.Group();pelvis.add(torso);torso.position.set(0,0,0);
     ell(torso,7.6,10.2,5.4,suit,0,5,0,undefined);
     ell(torso,5.8,4.1,1.8,ghost?0x42eaff:0xb8d8e9,0,4,4.3,.28);
@@ -184,6 +194,21 @@ function init() {
     }
     var lifeSupport=part(torso,new T.BoxGeometry(2.4,3.2,.65),ghost?0x42eaff:0x263e59,.2);
     lifeSupport.position.set(-4.3,0.3,4.8);lifeSupport.rotation.z=-.18;
+    /* Gola pressurizada, arnês de peito e mangueiras de suporte de vida. */
+    var neckSeal=part(torso,new T.TorusGeometry(4.0,.95,8,24),ghost?0x56f1ff:0x536b83,.2);
+    neckSeal.position.set(0,12.0,0);neckSeal.rotation.x=Math.PI/2;
+    var chestHarnessA=part(torso,new T.BoxGeometry(1.0,9.0,.7),ghost?0x4cecff:0x71869e,.18);
+    chestHarnessA.position.set(-3.1,4.5,5.35);chestHarnessA.rotation.z=-.34;
+    var chestHarnessB=part(torso,new T.BoxGeometry(1.0,9.0,.7),ghost?0x4cecff:0x71869e,.18);
+    chestHarnessB.position.set(3.1,4.5,5.35);chestHarnessB.rotation.z=.34;
+    for(var hoseSide=-1;hoseSide<=1;hoseSide+=2){
+      var suitHose=part(torso,new T.TorusGeometry(2.0,.48,7,18),ghost?0x4deaff:0x263f5a,.18);
+      suitHose.scale.set(.72,1.55,.7);
+      suitHose.position.set(hoseSide*5.2,-1.5,4.1);
+      suitHose.rotation.z=hoseSide*.45;
+    }
+    var waistSeal=part(pelvis,new T.TorusGeometry(5.7,.58,7,24),ghost?0x65f7ff:0x6e8299,.18);
+    waistSeal.position.set(0,-4.5,2.2);waistSeal.rotation.x=Math.PI/2;
     /* Cabeça com capacete, viseira e reflexos */
     var head=new T.Group();torso.add(head);head.position.set(0,14,0);
     ell(head,9.3,9.5,8.1,suit,0,0,0,undefined);
@@ -206,6 +231,21 @@ function init() {
     visorGlint.position.set(1.2,2.35,9.0);visorGlint.rotation.z=-.22;
     var comm=part(head,new T.SphereGeometry(1.05,10,8),ghost?0x9affff:0xffa65e,.55);
     comm.position.set(-7.3,1.2,6.1);
+    /* Viseira panorâmica em camadas e proteção exterior do capacete EVA. */
+    var visorGlass=part(head,new T.SphereGeometry(1,20,14),ghost?0x0a8eaa:0x102943,.42,.98);
+    visorGlass.scale.set(5.9,3.75,1.05);visorGlass.position.set(2.35,.2,7.85);
+    var visorReflection=part(head,new T.BoxGeometry(2.9,.34,.18),0xe8ffff,.8,.9);
+    visorReflection.position.set(1.0,2.0,8.95);visorReflection.rotation.z=-.28;
+    var helmetBrow=part(head,new T.BoxGeometry(7.5,.75,.9),ghost?0x7fffff:0xaebfd0,.22);
+    helmetBrow.position.set(1.8,4.0,7.5);helmetBrow.rotation.z=-.08;
+    var earCup=part(head,new T.CylinderGeometry(2.65,2.65,1.55,16),ghost?0x36dff5:0x71869e,.2);
+    earCup.rotation.x=Math.PI/2;earCup.position.set(-6.3,-.4,6.2);
+    var earCore=part(head,new T.CylinderGeometry(1.35,1.35,.4,14),ghost?0xaaffff:0x263e59,.45);
+    earCore.rotation.x=Math.PI/2;earCore.position.set(-6.3,-.4,7.15);
+    var antennaBase=part(head,new T.CylinderGeometry(.65,.85,1.5,10),ghost?0x68f5ff:0x8297ae,.2);
+    antennaBase.position.set(-4.6,7.7,1.2);
+    var antennaTip=part(head,new T.SphereGeometry(.85,10,8),ghost?0x9fffff:0xffa45f,.8);
+    antennaTip.position.set(-4.6,8.7,1.2);
     /* Articulações dos braços: ombro -> cotovelo -> mão */
     function makeArm(side){
       var shoulder=new T.Group();shoulder.position.set(side*6.5,8,0);torso.add(shoulder);
@@ -213,23 +253,25 @@ function init() {
       ell(shoulder,2.8,2.8,2.6,trim,0,-8,1,.25);
       var elbow=new T.Group();elbow.position.set(0,-8,1);shoulder.add(elbow);
       capsule(elbow,1.8,2.0,7,suit,0,-3.5,0);
-      ell(elbow,2.6,2.6,2.4,ghost?0x65faff:0xffbd83,0,-6,1,.15);
-      ell(elbow,2.4,2.5,2.2,ghost?0x9fffff:0xffbd83,0,-8.2,1,.1);
+      ell(elbow,2.6,2.6,2.4,ghost?0x65faff:0x7d91a8,0,-6,1,.15);
+      ell(elbow,2.4,2.5,2.2,ghost?0x9fffff:0xdce6ef,0,-8.2,1,.1);
       var forearmPlate=part(elbow,new T.BoxGeometry(3.0,4.1,1.0),ghost?0x1b8aa5:0x526d86,.18);
       forearmPlate.position.set(0,-3.6,2.0);forearmPlate.rotation.z=-.12;
       var glove=part(elbow,new T.SphereGeometry(1,10,8),ghost?0x8fffff:0xdce7ef,.12);
       glove.scale.set(2.0,1.7,1.7);glove.position.set(0,-8.4,1.2);
+      var gloveCuff=part(elbow,new T.TorusGeometry(1.85,.38,7,16),ghost?0x8fffff:0x6d829a,.2);
+      gloveCuff.position.set(0,-7.2,1.2);gloveCuff.rotation.x=Math.PI/2;
       return {shoulder:shoulder,elbow:elbow};
     }
     var arms=[makeArm(-1),makeArm(1)];
     /* Pernas com joelho e bota independentes */
     function makeLeg(side){
       var hip=new T.Group();hip.position.set(side*3,-7,0);pelvis.add(hip);
-      capsule(hip,2.45,2.7,9,ghost?0x5eddec:0x8f3f52,0,-4.5,0);
+      capsule(hip,2.45,2.7,9,ghost?0x5eddec:0xd9e4ed,0,-4.5,0);
       ell(hip,3,3,2.8,trim,0,-8,1,.2);
       var knee=new T.Group();knee.position.set(0,-8,0);hip.add(knee);
-      ell(knee,2.9,2.9,2.7,ghost?0x7ffaff:0xffc9a8,0,0,1,.1);
-      capsule(knee,1.9,2.05,8,ghost?0x5eddec:0xffc9a8,0,-4,0);
+      ell(knee,2.9,2.9,2.7,ghost?0x7ffaff:0xdce6ef,0,0,1,.1);
+      capsule(knee,1.9,2.05,8,ghost?0x5eddec:0xd9e4ed,0,-4,0);
       var boot=new T.Group();boot.position.set(0,-8,1);knee.add(boot);
       var bootMesh=part(boot,new T.SphereGeometry(1,Q.sphere[0],Q.sphere[1]),ghost?0x9fffff:0x314766,.12);
       bootMesh.scale.set(3.9,2.5,4.5);bootMesh.position.set(1,-.4,1.1);
@@ -241,6 +283,12 @@ function init() {
       kneeCap.scale.set(2.0,1.5,.85);kneeCap.position.set(0,-.2,2.45);
       var bootRim=part(boot,new T.BoxGeometry(5.2,.8,4.8),ghost?0x7fffff:0x9eb1c5,.22);
       bootRim.position.set(1,-1.2,1.2);
+      var toeCap=part(boot,new T.BoxGeometry(4.5,2.0,4.6),ghost?0x9fffff:0x71869e,.18);
+      toeCap.position.set(2.3,-.2,2.2);
+      for(var tread=0;tread<3;tread++){
+        var groove=part(boot,new T.BoxGeometry(4.7,.22,4.9),ghost?0x36dff5:0x0d1d32,.1);
+        groove.position.set(1,-2.85-tread*.28,1.2);
+      }
       return {hip:hip,knee:knee,boot:boot};
     }
     var legs=[makeLeg(-1),makeLeg(1)];
@@ -302,7 +350,7 @@ function init() {
     g.position.set(e.x+e.w/2,H-e.y-e.h/2+1+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     /* Perfil lateral: a frente do capacete aponta sempre para o movimento.
        Rodamos o conjunto em profundidade em vez de espelhar uma figura frontal. */
-    g.scale.set(1.28,1.28,1.28); /* escala apenas visual; colisões continuam no motor 2D */
+    g.scale.set(1.46,1.46,1.46); /* escala apenas visual; colisões continuam no motor 2D */
     g.rotation.y=vx<-.1?-Math.PI/2:Math.PI/2;
     if(u.body){
       /* Marcha humana: passada curta, joelho em recuperação e braços junto ao tronco.
