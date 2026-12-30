@@ -1,5 +1,5 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 14.0 — UNIVERSO ASTRONÓMICO + MARCHA HUMANA
-   Preserva a geometria de plataformas da versão 2.5D estável e recupera o astronauta articulado.
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 15.0 — ASTRONAUTA DE PERFIL + JETPACK DORSAL
+   Remodelação real da orientação e silhueta do astronauta; cenário e plataformas preservados.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
 'use strict';
@@ -117,7 +117,10 @@ function init() {
   /* UPGRADE 14.1 — astronauta articulado com postura de voo por jetpack.
      Mantém a API, a física e as coordenadas do TIME LOOP; só altera a representação. */
   function astronaut(ghost){
-    var g=new T.Group(),op=ghost?.55:1,glow=ghost?.92:.22;
+    var g=new T.Group(),model=new T.Group(),op=ghost?.55:1,glow=ghost?.92:.22;
+    /* Modelo construído de frente no seu eixo local e rodado 90 graus: perfil real para a direita.
+       Os membros passam a ocupar planos de profundidade distintos, sem alterar a escala lógica. */
+    g.add(model);model.rotation.y=Math.PI/2;
     var suit=ghost?0x75f5ff:0xe9f5ff,trim=ghost?0x20d9f4:0xff9a55;
     function part(parent,geo,col,em,opacity){
       var o=new T.Mesh(geo,mat(col,em===undefined?glow:em,opacity===undefined?op:opacity));
@@ -131,11 +134,18 @@ function init() {
       var o=part(parent,new T.CylinderGeometry(r1,r2,len,Q.cylinder,1),col);
       o.position.set(x,y,z);return o;
     }
-    var pelvis=new T.Group();g.add(pelvis);
+    var pelvis=new T.Group();model.add(pelvis);
     /* Mochila e propulsor */
-    var pack=ell(g,5.5,8.5,4.2,ghost?0x168cae:0x435b7d,-7,-1,-3,.18);
-    var packLatch=part(g,new T.BoxGeometry(3,5,3),trim,0);packLatch.position.set(-10,-1,1);
-    ell(g,2.4,2.4,2.2,ghost?0x6fffff:0x4bdfff,-7,-8,-5,.9);
+    var pack=ell(model,5.5,8.5,4.2,ghost?0x168cae:0x435b7d,-7,-1,-3,.18);
+    var packLatch=part(model,new T.BoxGeometry(3,5,3),trim,0);packLatch.position.set(-10,-1,1);
+    ell(model,2.4,2.4,2.2,ghost?0x6fffff:0x4bdfff,-7,-8,-5,.9);
+    /* Dois bocais independentes na traseira da mochila, visíveis em perfil. */
+    for(var nozzle=0;nozzle<2;nozzle++){
+      var nz=nozzle===0?-2.4:2.4;
+      var tube=part(model,new T.CylinderGeometry(1.45,1.8,4.8,Math.max(7,Q.cylinder)),ghost?0x7ffaff:0x263e59,.35);
+      tube.position.set(-7,-8,nz);
+      ell(model,1.65,1.65,1.65,ghost?0x9fffff:0xffa04e,-7,-10.4,nz,.55);
+    }
     /* Anca e tronco separados para permitir inclinação */
     ell(pelvis,6.8,5.2,5.0,ghost?0x45d9ed:0x8b5267,0,-5,0,.2);
     var torso=new T.Group();pelvis.add(torso);torso.position.set(0,0,0);
@@ -149,7 +159,7 @@ function init() {
     /* Cabeça com capacete, viseira e reflexos */
     var head=new T.Group();torso.add(head);head.position.set(0,14,0);
     ell(head,9.3,9.5,8.1,suit,0,0,0,undefined);
-    ell(head,6.9,4.3,1.9,ghost?0x063e60:0x102e55,2.1,.2,7.1,.62);
+    ell(head,6.9,4.5,1.9,ghost?0x063e60:0x102e55,2.1,.2,7.1,.72);
     ell(head,2.5,.75,.4,0xdffaff,4,2.1,8.8,1);
     ell(head,.8,.8,.45,0x8cfaff,5.8,-1.2,8.8,1);
     var helmetRim=part(head,new T.TorusGeometry(8.7,.8,8,28),trim,.55);helmetRim.position.set(0,0,1.5);
@@ -184,14 +194,14 @@ function init() {
     /* Cachecol segmentado, com movimento secundário */
     var scarfLinks=[];
     for(var si=0;si<4;si++){
-      var link=part(g,new T.CylinderGeometry(1.05,1.55,1,Math.max(6,Q.cylinder-2),1),ghost?0x35eaff:0xff8054,ghost?.95:.48,op);
+      var link=part(model,new T.CylinderGeometry(1.05,1.55,1,Math.max(6,Q.cylinder-2),1),ghost?0x35eaff:0xff8054,ghost?.95:.48,op);
       scarfLinks.push(link);
     }
-    var scarfTip=ell(g,1.8,1.4,1.5,ghost?0x9effff:0xffc07a,-15,7,2,.75);
-    var ring=part(g,new T.TorusGeometry(11,ghost?1.05:.65,6,Q.torus),ghost?0x43f4ff:0x5abfff,ghost?.9:.35);
+    var scarfTip=ell(model,1.8,1.4,1.5,ghost?0x9effff:0xffc07a,-15,7,2,.75);
+    var ring=part(model,new T.TorusGeometry(11,ghost?1.05:.65,6,Q.torus),ghost?0x43f4ff:0x5abfff,ghost?.9:.35);
     /* Jetpack visual: chama física em camadas, orientada para baixo.
        Não aplica força nem altera a velocidade do jogador — é apenas animação. */
-    var flame=new T.Group();flame.position.set(-7,-17,-5);g.add(flame);
+    var flame=new T.Group();flame.position.set(-7,-17,-5);model.add(flame);
     function jetCone(radius,height,color,opacity){
       var material=new T.MeshBasicMaterial({color:color,transparent:true,opacity:opacity,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
       var cone=new T.Mesh(new T.ConeGeometry(radius,height,Math.max(7,Q.cylinder),1,true),material);
@@ -208,11 +218,11 @@ function init() {
       bit.position.z=3;flameBits.push(bit);
     }
     flame.visible=false;
-    var aura=halo(g,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);
+    var aura=halo(model,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);
     /* Onda de energia na aterragem — puramente visual. */
     var impactRing=new T.Mesh(new T.TorusGeometry(8,.72,6,Q.torus),new T.MeshBasicMaterial({color:ghost?0x65f7ff:0x70eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
-    impactRing.position.set(0,-15,7);impactRing.scale.set(.35,.22,1);g.add(impactRing);
-    g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
+    impactRing.position.set(0,-15,7);impactRing.scale.set(.35,.22,1);model.add(impactRing);
+    g.userData={model:model,body:pelvis,torso:torso,head:head,arms:arms,legs:legs,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
     world.add(g);return g;
   }
   function updateLink(link,a,b){
