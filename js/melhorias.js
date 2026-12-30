@@ -232,7 +232,7 @@
   b.setAttribute('aria-label', 'Apagar última sombra');
   b.title = 'Apagar última sombra';
   b.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
-    'height:58px;min-width:56px;flex:0 0 56px;padding:4px;display:none;' +
+    'height:58px;min-width:48px;flex:0 0 48px;padding:4px;display:none;' +
     'border-radius:16px;border:2px solid #8fffea;background:#142d4b;color:#fff;font:bold 22px monospace;' +
     'align-items:center;justify-content:center;touch-action:manipulation;';
   b.addEventListener('click', function () {
@@ -251,7 +251,7 @@
   reiniciar.setAttribute('aria-label', 'Reiniciar sala');
   reiniciar.title = 'Reiniciar sala';
   reiniciar.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
-    'height:58px;min-width:56px;flex:0 0 56px;padding:3px;display:none;' +
+    'height:58px;min-width:48px;flex:0 0 48px;padding:3px;display:none;' +
     'border-radius:16px;border:2px solid #ffd18c;background:#302744;color:#fff;font:bold 12px monospace;' +
     'align-items:center;justify-content:center;touch-action:manipulation;';
   reiniciar.addEventListener('click', function () {
@@ -260,27 +260,35 @@
   });
   document.body.appendChild(reiniciar);
 
-  /* Coloca os dois comandos na barra inferior, junto aos controlos do personagem. */
-  var barra = document.getElementById('time-loop-touchbar');
-  if (barra) {
+  /* A barra é criada pelo main.js depois deste ficheiro. Procuramos por ela
+     continuamente até existir e só então encaixamos os botões na zona inferior. */
+  function encaixarBotoesNaBarra() {
+    var barra = document.getElementById('time-loop-touchbar');
+    if (!barra) return false;
+
     barra.style.gap = '5px';
     barra.style.paddingLeft = '8px';
     barra.style.paddingRight = '8px';
+
+    var resetCiclo = barra.querySelector('button[aria-label="rst"]');
+    var salto = barra.querySelector('button[aria-label="jump"]');
+    if (!resetCiclo || !salto) return false;
+
+    /* Ordem: esquerda, direita, salto, apagar sombra, reiniciar sala, ciclo. */
+    barra.insertBefore(salto, b);
+    barra.insertBefore(b, reiniciar);
+    barra.insertBefore(reiniciar, resetCiclo);
+
     Array.prototype.forEach.call(barra.querySelectorAll('button'), function (botao) {
+      var largo = botao === resetCiclo || botao === b || botao === reiniciar;
       botao.style.height = '58px';
       botao.style.borderRadius = '15px';
-      botao.style.minWidth = botao.dataset.wide === '1' ? '50px' : '0';
-      botao.style.flex = botao.dataset.wide === '1' ? '0 0 50px' : '1 1 0';
+      botao.style.minWidth = largo ? '48px' : '0';
+      botao.style.flex = largo ? '0 0 48px' : '1 1 0';
       botao.style.maxWidth = 'none';
+      botao.style.boxSizing = 'border-box';
     });
-    var resetCiclo = barra.children[2];
-    if (resetCiclo) {
-      barra.insertBefore(b, resetCiclo);
-      barra.insertBefore(reiniciar, resetCiclo);
-    } else {
-      barra.appendChild(b);
-      barra.appendChild(reiniciar);
-    }
+    return true;
   }
 
   var cv = document.createElement('canvas'), x = cv.getContext('2d');
@@ -290,6 +298,7 @@
   var cores = ['#8fffea', '#ffd66b', '#ff8ad8', '#9db4ff'];
   function desenhar() {
     requestAnimationFrame(desenhar);
+    encaixarBotoesNaBarra();
     x.clearRect(0, 0, 960, 544);
     var base = document.getElementById('game');
     var ativo = jogo && base && !jogo.won && Date.now() - quando < 300;
