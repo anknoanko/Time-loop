@@ -52,3 +52,13 @@
   });
   document.body.appendChild(b);
 })();
+
+/* Correções de níveis */
+(function () {
+  var N = window.TLLevels && window.TLLevels.LEVELS;
+  if (!N) return;
+  N[9].plates[0].c = 15;   /* nível 10: a placa estava sobre um fosso */
+  N[19].plates[1].c = 13;  /* nível 20: placa antes do laser */
+  N[19].plates[2].c = 20;  /* nível 20: placa em chão firme, antes do laser */
+  N[13].hint = N[13].hint.replace('e o barreira', 'e uma barreira');
+})();
