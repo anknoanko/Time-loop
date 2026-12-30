@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 17.2 CORRIGIDO — MOCHILA LATERAL + ALTURA DAS BOTAS
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 18.0 — AVENTURA ESPACIAL + ASTEROIDES + BURACO NEGRO
    Corrige a referência vertical das botas e posiciona a mochila atrás do astronauta no perfil lateral. Preserva física, colisões, controlos e ecos.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -205,7 +205,7 @@ function init() {
     }
 
     /* Mochila de suporte de vida: objeto separado do fato, com folga e fixações próprias. */
-    var packRoot=new T.Group();packRoot.position.set(-15.8,1.5,-.4);g.add(packRoot);
+    var packRoot=new T.Group();packRoot.position.set(-15.8,-2.8,-.4);g.add(packRoot);
     box(packRoot,0,0,0,10.5,18.5,8.0,dark,.12);
     box(packRoot,0,1.0,4.25,8.8,15.2,.65,0x3c526b,.12);
     box(packRoot,0,8.9,.2,8.4,1.8,7.2,metal,.15);
@@ -324,10 +324,10 @@ function init() {
     g.position.set(e.x+e.w/2,H-e.y-e.h/2+footOffset+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     /* Perfil lateral: a frente do capacete aponta sempre para o movimento.
        Rodamos o conjunto em profundidade em vez de espelhar uma figura frontal. */
-    g.scale.set(1.68,1.68,1.68); /* escala apenas visual; colisões continuam no motor 2D */
+    g.scale.set(1.76,1.68,1.68); /* astronauta ligeiramente mais robusto; escala só visual */
     g.rotation.y=vx<-.1?-Math.PI/2:Math.PI/2;
     /* Mochila atrás do tronco no eixo horizontal do ecrã; não fica escondida dentro do fato. */
-    if(u.packRoot)u.packRoot.position.set(0,1.5,vx<-.1?15.8:-15.8);
+    if(u.packRoot)u.packRoot.position.set(0,-2.8,vx<-.1?15.8:-15.8);
     if(u.body){
       /* Marcha humana: passada curta, joelho em recuperação e braços junto ao tronco.
          O movimento é deliberadamente contido para o fato espacial não parecer um macaco. */
@@ -406,27 +406,32 @@ function init() {
   }
   var level=null,group=null,items=[],ghosts=[],player=null;
   function build(L){if(group)group.traverse(function(o){if(o.isMesh){o.geometry.dispose();}if(o.isSprite&&o.material)o.material.dispose();});world.children.slice().forEach(function(c){c.traverse(function(o){if(o.isMesh)o.geometry.dispose();});world.remove(c);});level=L;items=[];ghosts=[];group=new T.Group();world.add(group);
-    /* Plataformas: módulos de estação espacial. Só muda a representação 3D;
-       as coordenadas e dimensões lógicas continuam exatamente iguais. */
+    /* PLATAFORMAS-ASTEROIDE — apenas representação 3D.
+       A grelha, posições, dimensões e colisões continuam no motor 2D. */
+    var rockMats=[
+      mat(0x514b50,0.02),mat(0x665b55,0.02),mat(0x3c414c,0.02),
+      mat(0x817366,0.02),mat(0x555d68,0.02)
+    ];
+    var craterMat=mat(0x292d36,0.02);
+    var mineralMats=[mat(0xb77b68,0.28),mat(0x9b9ba8,0.22),mat(0xc29a70,0.25)];
     for(var r=0;r<L.grid.length;r++)for(var c=0;c<L.grid[r].length;c++)if(L.grid[r][c]===1){
-      var x=c*32,y=r*32;
-      /* Módulo de plataforma com quilha, nervuras e painéis alternados por secção. */
-      var palette=(c+r)%5;
-      var trim=palette===0?0xffb66e:(palette===1?0xb78be8:(palette===2?0x62dce8:(palette===3?0xd77aa9:0x9db6ce)));
-      box(group,x+1,y+4,30,28,44,0x1b2b45,0);
-      box(group,x+2,y+25,28,5,46,0x0b172b,0);
-      box(group,x,y,32,5,48,0x9eacc0,0.03,0.5);
-      box(group,x+1,y+1,30,2,49,trim,0.48,1);
-      box(group,x+3,y+8,26,15,4,0x101e35,0,2);
-      box(group,x+5,y+10,22,2,5,0x526783,0.12,4);
-      box(group,x+5,y+20,22,2,5,0x080f20,0,4);
-      box(group,x+2,y+7,2,18,5,0x66809b,0.12,4);
-      box(group,x+28,y+7,2,18,5,0x66809b,0.12,4);
-      /* Rebites e pequenas luzes alternadas, sem alterar a caixa de colisão. */
-      box(group,x+4,y+27,3,2,3,0xffc47a,0.32,5);
-      box(group,x+25,y+27,3,2,3,0x75e7ed,0.32,5);
-      if((c+r)%2===0){box(group,x+8,y+14,4,3,3,0x65e5e8,0.68,5);box(group,x+20,y+14,4,3,3,0xff9a70,0.62,5);}
-      if((c+r)%3===0){box(group,x+10,y+5,12,1,2,0xffe0b0,0.38,4);}
+      var x=c*32,y=r*32,seed=(c*17+r*31)%5;
+      var rock=mesh(group,new T.DodecahedronGeometry(1,1),rockMats[seed],x+16,H-y-14,0);
+      rock.scale.set(19+(seed%2)*2,15+(seed%3),24+(seed%2)*2);
+      rock.rotation.set((c%3)*.07,(r%4)*.11,((c+r)%5)*.045);
+      /* Pequenas crateras na face visível e veios minerais discretos. */
+      if((c+r)%2===0){
+        var crater=mesh(group,new T.CircleGeometry(3.2+(seed%2),12),craterMat,x+9+(seed*3)%14,H-y-20,20);
+        crater.scale.set(1.25,.72,1);crater.rotation.z=(seed-2)*.24;
+      }
+      if((c+r)%3===0){
+        var crystal=mesh(group,new T.OctahedronGeometry(3.2+(seed%2),0),mineralMats[seed%3],x+8+(seed*5)%17,H-y-27,19);
+        crystal.scale.set(.72,1.35,.8);crystal.rotation.z=seed*.61;
+      }
+      if((c+r)%4===0){
+        var vein=mesh(group,new T.BoxGeometry(8,1.1,1.4),mineralMats[(seed+1)%3],x+16,H-y-24,21);
+        vein.rotation.z=(seed-2)*.13;
+      }
     }
     L.oneways.forEach(function(o){
       box(group,o.x,o.y+2,o.w,8,34,0x34445f,0.02);
@@ -449,8 +454,22 @@ function init() {
     function gem(obj,col,geo){var g=new T.Group(),cr=mesh(g,geo,mat(col,.72),0,0,0),core=mesh(g,new T.OctahedronGeometry(4),mat(0xffffff,.85),0,0,5);halo(g,0,H,54,col,.7);var ring=mesh(g,new T.TorusGeometry(14,1.1,8,32),mat(col,.8),0,0,-3);group.add(g);add(g,function(o,game,t){o.visible=!obj.got;o.position.set(obj.x+8,H-obj.y-8+Math.sin(t*3+obj.x)*4,0);cr.rotation.set(.35,t*1.7,.25);core.rotation.set(t*1.5,-t*2,0);ring.rotation.z=t*.8;});}
     L.orbs.forEach(function(o){gem(o,0xb77bff,new T.OctahedronGeometry(10,1));});if(L.key)gem(L.key,0xffd34d,new T.TorusGeometry(7,3,10,20));
     var e=L.exit,ex=e.x+e.w/2,ey=e.y+e.h/2,open=new T.Group(),shut=new T.Group();group.add(open,shut);
-    [[open,0x4dffc8],[shut,0xff536f]].forEach(function(v){mesh(v[0],new T.TorusGeometry(27,4.2,8,Q.torus+8),mat(v[1],.9),ex,H-ey,0);mesh(v[0],new T.TorusGeometry(18,1.8,6,8),mat(v[1],.8),ex,H-ey,3);mesh(v[0],new T.CircleGeometry(13,32),new T.MeshBasicMaterial({color:v[1],transparent:true,opacity:.13,side:T.DoubleSide}),ex,H-ey,1);halo(v[0],ex,ey,112,v[1],.62);});
-    add(open,function(o,game,t){open.children[1].rotation.z=-t*1.6;open.children[0].rotation.z=t*.35;open.children[2].material.opacity=.09+Math.sin(t*3)*.035;});add(open,function(o,game){var locked=L.hasKey&&!game.keyGot;open.visible=!locked;shut.visible=locked;});
+    /* PORTAL ABERTO: buraco negro com horizonte escuro e anel branco. */
+    var blackHole=mesh(open,new T.CircleGeometry(24,48),new T.MeshBasicMaterial({color:0x010104,side:T.DoubleSide}),ex,H-ey,1);
+    var horizon=mesh(open,new T.TorusGeometry(26,2.1,10,Q.torus+8),new T.MeshBasicMaterial({color:0x29252d,transparent:true,opacity:.92}),ex,H-ey,2);
+    var whiteRing=mesh(open,new T.TorusGeometry(34,3.0,12,Q.torus+12),new T.MeshBasicMaterial({color:0xf7f3e9,transparent:true,opacity:.94,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,5);
+    var innerRing=mesh(open,new T.TorusGeometry(29,1.1,8,Q.torus+8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,6);
+    var accretion=mesh(open,new T.TorusGeometry(43,2.0,8,Q.torus+12),new T.MeshBasicMaterial({color:0xc9a98c,transparent:true,opacity:.68,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,3);
+    accretion.scale.set(1.18,.48,1);accretion.rotation.z=-.22;
+    halo(open,ex,ey,96,0xd8d2c8,.35);
+    /* Portal bloqueado: núcleo escuro e aro vermelho, mantendo a regra da chave. */
+    var lockedCore=mesh(shut,new T.CircleGeometry(23,40),new T.MeshBasicMaterial({color:0x16070d,side:T.DoubleSide}),ex,H-ey,1);
+    var lockedRing=mesh(shut,new T.TorusGeometry(31,3.5,10,Q.torus+8),new T.MeshBasicMaterial({color:0xff536f,transparent:true,opacity:.94,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
+    var lockedInner=mesh(shut,new T.TorusGeometry(19,1.6,8,Q.torus),new T.MeshBasicMaterial({color:0xff9aa9,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,5);
+    halo(shut,ex,ey,88,0xff536f,.42);
+    add(open,function(o,game,t){whiteRing.rotation.z=t*.16;innerRing.rotation.z=-t*.28;accretion.rotation.z=-.22+t*.12;horizon.scale.setScalar(1+.025*Math.sin(t*2));});
+    add(shut,function(o,game,t){lockedRing.rotation.z=t*.24;lockedInner.rotation.z=-t*.31;});
+    add(open,function(o,game){var locked=L.hasKey&&!game.keyGot;open.visible=!locked;shut.visible=locked;});
     /* UPGRADE VISUAL 8.0 — cenário vivo, resposta cinematográfica e ecos */
     (function(){
       var decor=new T.Group();group.add(decor);
