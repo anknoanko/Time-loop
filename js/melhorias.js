@@ -274,21 +274,26 @@
     var salto = barra.querySelector('button[aria-label="jump"]');
     if (!resetCiclo || !salto) return false;
 
-    /* Reordena com appendChild: move os botões existentes sem usar
-       referências que ainda não pertencem à barra (isso causava NotFoundError).
-       Ordem: esquerda, direita, salto, apagar sombra, reiniciar sala, ciclo. */
-    barra.appendChild(salto);
+    /* Ordem: esquerda, direita, apagar sombra, reiniciar sala, ciclo e salto
+       na ponta direita. Os botões de movimento ficam mais compactos. */
+    var esquerda = barra.querySelector('button[aria-label="left"]') || barra.querySelector('button[aria-label="left-btn"]');
+    var direita = barra.querySelector('button[aria-label="right"]') || barra.querySelector('button[aria-label="right-btn"]');
+    if (esquerda) barra.appendChild(esquerda);
+    if (direita) barra.appendChild(direita);
     barra.appendChild(b);
     barra.appendChild(reiniciar);
     barra.appendChild(resetCiclo);
+    barra.appendChild(salto);
 
     Array.prototype.forEach.call(barra.querySelectorAll('button'), function (botao) {
+      var movimento = botao === esquerda || botao === direita;
       var largo = botao === resetCiclo || botao === b || botao === reiniciar;
-      botao.style.height = '58px';
-      botao.style.borderRadius = '15px';
-      botao.style.minWidth = largo ? '48px' : '0';
-      botao.style.flex = largo ? '0 0 48px' : '1 1 0';
-      botao.style.maxWidth = 'none';
+      botao.style.height = '46px';
+      botao.style.borderRadius = '13px';
+      botao.style.minWidth = movimento ? '42px' : (largo ? '46px' : '48px');
+      botao.style.width = movimento ? '42px' : (largo ? '46px' : '48px');
+      botao.style.flex = movimento ? '0 0 42px' : '0 0 ' + (largo ? '46px' : '48px');
+      botao.style.maxWidth = movimento ? '42px' : '48px';
       botao.style.boxSizing = 'border-box';
     });
     return true;
