@@ -1,161 +1,190 @@
-
-/* TIME LOOP - melhorias.js
-   Carregar depois de core.js e levels.js e antes de main.js.
-*/
+/* TIME LOOP - melhorias.js (carregar depois de core.js e antes de main.js) */
 (function () {
   'use strict';
-
   var Core = window.TLCore;
   if (!Core) return;
 
-  /* Efeitos sonoros respeitam a configuração do jogador. */
-  function som(nome) {
-    if (window.save && window.save.opts && window.save.opts.sound === false) return;
-    if (window.AudioSys) {
-      try {
-        window.AudioSys.sfx(nome);
-      } catch (e) {}
-    }
-  }
+  function som(n) { if (window.AudioSys) window.AudioSys.sfx(n); }
 
-  /* Deteta acontecimentos durante a simulação. */
-  var passoOriginal = Core.stepGame;
-
+  /* Sons de salto, placa, interruptor e cristal */
+  var passo = Core.stepGame;
   Core.stepGame = function (g, input) {
-    if (!g || !g.player || !g.level) {
-      return passoOriginal(g, input);
-    }
-
-    var p = g.player;
-    var saltos = p.jumpsUsed || 0;
-    var cristais = g.orbsGot || 0;
-
-    var placas = (g.level.plates || []).map(function (x) {
-      return !!x.pressed;
-    });
-
-    var interruptores = (g.level.switches || []).map(function (s) {
-      return (g.groups[s.g] || 0) > 0;
-    });
-
-    var ev = passoOriginal(g, input);
-
-    if (g.player === p && (p.jumpsUsed || 0) > saltos) {
-      som('jump');
-    }
-
-    if ((g.orbsGot || 0) > cristais) {
-      som('orb');
-    }
-
-    if ((g.level.plates || []).some(function (x, i) {
-      return !!x.pressed && !placas[i];
-    })) {
-      som('plate');
-    }
-
-    if ((g.level.switches || []).some(function (s, i) {
-      return (g.groups[s.g] || 0) > 0 && !interruptores[i];
-    })) {
-      som('switch');
-    }
-
+    var p = g.player, saltos = p.jumpsUsed, cristais = g.orbsGot;
+    var placas = g.level.plates.map(function (x) { return !!x.pressed; });
+    var interruptores = g.level.switches.map(function (s) { return g.groups[s.g] > 1; });
+    var ev = passo(g, input);
+    if (g.player === p && p.jumpsUsed > saltos) som('jump');
+    if (g.orbsGot > cristais) som('orb');
+    if (g.level.plates.some(function (x, i) { return x.pressed && !placas[i]; })) som('plate');
+    if (g.level.switches.some(function (s, i) { return g.groups[s.g] > 1 && !interruptores[i]; })) som('switch');
     return ev;
   };
 
-  /* Corrige textos das instruções. */
+  /* Textos que não batiam certo com os níveis */
   var textos = {
-    'Usa as setas para te moveres e S para saltar.':
-      '◀ ▶ para andar, ↑ para saltar. Toca 2x: salto duplo.',
-
-    'O teu eco pode manter o botão pressionado.':
-      'As placas só funcionam com sombras, não contigo.',
-
-    'EXPERIMENTA: passa pelo botão e deixa a tua sombra repetir esse percurso.':
-      'EXPERIMENTA: toca ↑ duas vezes para o salto duplo.'
+    'Usa as setas para te moveres e S para saltar.': '◀ ▶ para andar, ↑ para saltar. Toca 2x: salto duplo.',
+    'O teu eco pode manter o botão pressionado.': 'As placas só funcionam com sombras, não contigo.',
+    'EXPERIMENTA: passa pelo botão e deixa a tua sombra repetir esse percurso.': 'EXPERIMENTA: toca ↑ duas vezes para o salto duplo.'
   };
-
   var escrever = CanvasRenderingContext2D.prototype.fillText;
-
   CanvasRenderingContext2D.prototype.fillText = function (s, x, y, max) {
     var t = textos[s] || s;
-
-    if (max === undefined) {
-      escrever.call(this, t, x, y);
-    } else {
-      escrever.call(this, t, x, y, max);
-    }
+    if (max === undefined) escrever.call(this, t, x, y);
+    else escrever.call(this, t, x, y, max);
   };
 
-  /* Botão independente para controlar a música. */
+  /* Botão para ligar e desligar a música a qualquer momento */
   var b = document.createElement('button');
-
   b.type = 'button';
   b.textContent = '♪';
-  b.setAttribute('aria-label', 'Ligar ou desligar música');
-
-  b.style.cssText =
-    'position:fixed;right:6px;bottom:106px;' +
-    'width:40px;height:40px;z-index:10000;' +
-    'border-radius:50%;border:2px solid #65eaff;' +
-    'background:#142d4b;color:#fff;' +
-    'font:bold 20px monospace;' +
-    'box-shadow:0 0 12px rgba(65,220,255,.25);';
-
+  b.style.cssText = 'position:fixed;right:6px;bottom:106px;width:40px;height:40px;z-index:10000;' +
+    'border-radius:50%;border:2px solid #65eaff;background:#142d4b;color:#fff;font:bold 20px monospace;';
   b.addEventListener('click', function () {
     var s = window.save;
-
-    if (!s || !s.opts) return;
-
+    if (!s) return;
     s.opts.music = !s.opts.music;
-
     b.style.opacity = s.opts.music ? '1' : '0.4';
-    b.setAttribute(
-      'aria-label',
-      s.opts.music ? 'Desligar música' : 'Ligar música'
-    );
-
     if (window.AudioSys) {
-      try {
-        if (s.opts.music) {
-          window.AudioSys.startMusic();
-        } else {
-          window.AudioSys.stopMusic();
-        }
-      } catch (e) {}
+      if (s.opts.music) window.AudioSys.startMusic(); else window.AudioSys.stopMusic();
     }
-
-    try {
-      localStorage.setItem('timeloop_save', JSON.stringify(s));
-    } catch (e) {}
-
+    try { localStorage.setItem('timeloop_save', JSON.stringify(s)); } catch (e) {}
     b.blur();
   });
-
   document.body.appendChild(b);
-
 })();
 
-/* CORREÇÕES DE POSIÇÃO DOS NÍVEIS */
+/* Correções de níveis */
 (function () {
-  'use strict';
-
   var N = window.TLLevels && window.TLLevels.LEVELS;
   if (!N) return;
+  N[9].plates[0].c = 15;   /* nível 10: a placa estava sobre um fosso */
+  N[19].plates[1].c = 13;  /* nível 20: placa antes do laser */
+  N[19].plates[2].c = 20;  /* nível 20: placa em chão firme, antes do laser */
+  N[13].hint = N[13].hint.replace('e o barreira', 'e uma barreira');
+})();
 
-  if (N[9] && N[9].plates && N[9].plates[0]) {
-    N[9].plates[0].c = 15;
-  }
+/* Dificuldade: menos tempo por ciclo. Aumenta EXTRA se ficar demasiado difícil. */
+(function () {
+  var EXTRA = 0; /* segundos a somar a todos os níveis */
+  var N = window.TLLevels && window.TLLevels.LEVELS;
+  if (!N) return;
+  N.forEach(function (n, i) {
+    var t = i < 2 ? 12 : i < 6 ? 11 : 9.5;
+    if (n.movers) t = 12;
+    if (n.elevators) t = 13;
+    if (i === 19) t = 14;
+    n.loopTime = t + EXTRA;
+  });
+})();
 
-  if (N[19] && N[19].plates) {
-    if (N[19].plates[1]) N[19].plates[1].c = 13;
-    if (N[19].plates[2]) N[19].plates[2].c = 20;
+/* Salas novas: 2, 4, 6 e 9 */
+(function () {
+  var N = window.TLLevels && window.TLLevels.LEVELS;
+  if (!N) return;
+  function chao(buracos) {
+    var r = [], c = 0;
+    buracos.forEach(function (b) { r.push([c, 16, b[0] - c, 1]); c = b[1] + 1; });
+    r.push([c, 16, 30 - c, 1]);
+    return r;
   }
+  function porta(c, g) { return { c: c, r: 0, h: 17, g: g }; }
+  function placa(c, r, g) { return { c: c, r: r, g: g, echoOnly: true }; }
+  function sala(i, d) { d.spawn = [1, 15]; d.exit = [27, 16]; N[i] = d; }
+  sala(1, { name: 'Abismos', hint: 'Fossos largos: usa o salto duplo no momento certo.', loopTime: 12,
+    solids: chao([[5, 9], [14, 19], [23, 24]]).concat([[11, 13, 2, 1], [20, 12, 2, 1]]),
+    orbs: [[7, 11], [17, 10], [21, 10]] });
+  sala(3, { name: 'Alto e Baixo', hint: 'Uma sombra no alto, outra atrás da primeira porta.', loopTime: 11,
+    solids: chao([[17, 19]]).concat([[3, 11, 4, 1]]),
+    doors: [porta(10, 0), porta(21, 1)], plates: [placa(4, 10, 0), placa(14, 15, 1)], orbs: [[12, 13], [24, 13]] });
+  sala(5, { name: 'Cofre Suspenso', hint: 'A chave está no alto, depois da porta e dos fossos.', loopTime: 11,
+    solids: chao([[14, 16], [22, 24]]).concat([[18, 11, 3, 1]]),
+    doors: [porta(12, 0)], plates: [placa(4, 15, 0)], key: [19, 10], orbs: [[15, 12], [23, 11]] });
+  sala(8, { name: 'Contra-Relógio', hint: 'A sombra fica no interruptor. Tu não podes falhar um salto.', loopTime: 10,
+    solids: chao([[6, 9], [13, 17], [23, 25]]),
+    switches: [{ c: 3, r: 15, g: 0, time: 3, echoOnly: true }], doors: [porta(20, 0)], orbs: [[7, 12], [15, 11]] });
+})();
 
-  if (N[13] && N[13].hint) {
-    N[13].hint = N[13].hint.replace(
-      'e o barreira',
-      'e uma barreira'
-    );
+/* Perigos novos: lasers móveis e aliens com plasma. Só te atingem a ti, não às sombras. */
+(function () {
+  var Core = window.TLCore;
+  if (!Core) return;
+  var SALAS = { /* índice = número da sala - 1 */
+    1: { lasers: [{ x: 384, amp: 45, vel: 2.2 }] },
+    3: { aliens: [{ x: 840, cada: 1.6 }] },
+    5: { lasers: [{ x: 620, amp: 55, vel: 2 }] },
+    8: { lasers: [{ x: 368, amp: 30, vel: 2.5 }], aliens: [{ x: 780, cada: 1.8 }] }
+  };
+  function perigos(g) {
+    var i = window.TLLevels.LEVELS.findIndex(function (n) { return n && n.name === g.level.name; });
+    return SALAS[i];
   }
+  function zonas(P, t) {
+    var z = [];
+    (P.lasers || []).forEach(function (l) {
+      z.push({ tipo: 'laser', x: l.x + Math.sin(t * l.vel) * l.amp - 3, y: 416, w: 6, h: 96 });
+    });
+    (P.aliens || []).forEach(function (a) {
+      for (var t0 = 0.8; t0 <= t; t0 += a.cada) {
+        var x = a.x - 20 - (t - t0) * 260;
+        if (x > 0) z.push({ tipo: 'plasma', x: x, y: 494, w: 14, h: 10 });
+      }
+    });
+    return z;
+  }
+  var atual = null, quando = 0, passo = Core.stepGame;
+  Core.stepGame = function (g, input) {
+    var P = perigos(g), atingido = false;
+    if (P && !g.won) {
+      atingido = zonas(P, g.loopT).some(function (z) { return Core.rectsOverlap(g.player, z); });
+      if (atingido) g.loopT = g.level.loopTime;
+    }
+    var ev = passo(g, input);
+    if (atingido) ev.died = true;
+    atual = g; quando = Date.now();
+    return ev;
+  };
+
+  if (typeof document === 'undefined') return;
+  var cv = document.createElement('canvas'), x = cv.getContext('2d');
+  cv.width = 960; cv.height = 544;
+  cv.style.cssText = 'position:absolute;z-index:2;pointer-events:none';
+  document.body.appendChild(cv);
+  function oval(cx, cy, rx, ry, cor) {
+    x.fillStyle = cor; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.29); x.fill();
+  }
+  function desenhar() {
+    requestAnimationFrame(desenhar);
+    x.clearRect(0, 0, 960, 544);
+    var base = document.getElementById('game');
+    var P = atual && Date.now() - quando < 300 && perigos(atual);
+    if (!P || !base) return;
+    cv.style.left = base.style.left; cv.style.top = base.style.top;
+    cv.style.width = base.style.width; cv.style.height = base.style.height;
+    var t = atual.loopT;
+    (P.aliens || []).forEach(function (a) {
+      var y = 478 + Math.sin(t * 4) * 3;
+      oval(a.x, y + 18, 13, 16, '#3fae5a');
+      oval(a.x, y - 4, 18, 15, '#72e07c');
+      oval(a.x - 7, y - 4, 5, 8, '#101828');
+      oval(a.x + 6, y - 4, 5, 8, '#101828');
+      oval(a.x - 8, y - 7, 1.5, 2, '#fff');
+      x.fillStyle = '#9aa8c8'; x.fillRect(a.x - 30, y + 15, 24, 8);
+      oval(a.x - 31, y + 19, 4, 5, '#d46bff');
+    });
+    zonas(P, t).forEach(function (z) {
+      x.save();
+      x.shadowBlur = 16;
+      if (z.tipo === 'laser') {
+        x.shadowColor = '#ff2255'; x.fillStyle = '#ff3366'; x.fillRect(z.x, z.y, z.w, z.h);
+        x.fillStyle = '#fff'; x.fillRect(z.x + 2, z.y, 2, z.h);
+        oval(z.x + 3, z.y, 10, 7, '#8894b8');
+      } else {
+        x.shadowColor = '#d46bff';
+        oval(z.x + 7, z.y + 5, 9, 6, '#d46bff');
+        oval(z.x + 5, z.y + 5, 4, 3, '#fff');
+      }
+      x.restore();
+    });
+  }
+  desenhar();
 })();
