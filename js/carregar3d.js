@@ -53,6 +53,8 @@
     document.body.appendChild(s);
   }
   var trocas = [
+    /* fundo realista (imagem) */
+    ['scene.background=bg;', 'scene.background=bg;new T.TextureLoader().load("js/fundo.jpg",function(t){if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;renderer.toneMapping===T.ACESFilmicToneMapping&&(renderer.toneMappingExposure=1.12);scene.background=t;});'],
     /* fundo limpo: sem anéis, torres, riscos nem partículas */
     ['var decor=new T.Group();group.add(decor);', 'var decor=new T.Group();'],
     ['var parallax=new T.Group();scene.add(parallax);', 'var parallax=new T.Group();'],
@@ -73,7 +75,7 @@
     /* relógio do ciclo ao fundo */
     ['player=astronaut(false);',
       "(function(){var clock=new T.Group(),hand=new T.Group();clock.position.set(480,H-250,-40);group.add(clock);" +
-      "var m=new T.MeshBasicMaterial({color:0x8ff3ff,transparent:true,opacity:.5,depthWrite:false});" +
+      "var m=new T.MeshBasicMaterial({color:0x8ff3ff,transparent:true,opacity:.22,depthWrite:false});" +
       "mesh(clock,new T.TorusGeometry(112,2,8,64),m,0,0,0);" +
       "for(var h=0;h<12;h++){var a=h*Math.PI/6;mesh(clock,new T.BoxGeometry(4,h%3?10:18,1),m,Math.sin(a)*98,Math.cos(a)*98,0).rotation.z=-a;}" +
       "clock.add(hand);mesh(hand,new T.BoxGeometry(5,88,1),m,0,44,0);mesh(hand,new T.CircleGeometry(8,20),m,0,0,1);" +
