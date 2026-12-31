@@ -436,6 +436,7 @@ function init() {
     if(group){
       var disposedGeometries=[],disposedMaterials=[];
       function isSharedMaterial(m){
+        if(m && m.userData && m.userData.timeLoopShared)return true;
         for(var key in mats)if(mats[key]===m)return true;
         return false;
       }
@@ -486,8 +487,8 @@ function init() {
     }
     L.oneways.forEach(function(o){
       box(group,o.x,o.y+2,o.w,8,34,0x34445f,0.02);
-      box(group,o.x,o.y,o.w,3,37,0xb7a4d5,0.12,0.5);
-      box(group,o.x,o.y+3,o.w,2,38,0xffb76b,0.72,1);
+      box(group,o.x,o.y,o.w,3,37,0x39cfff,0.24,0.5);
+      box(group,o.x,o.y+3,o.w,2,38,0x16cfff,0.9,1);
       box(group,o.x+3,o.y+6,o.w-6,3,4,0x202c48,0,3);
       for(var lx=o.x+8;lx<o.x+o.w-6;lx+=20){box(group,lx,o.y+5,5,2,3,0x63e9e5,0.9,4);box(group,lx+1,o.y+8,3,1,2,0x18253d,0,4);}
     });
@@ -523,7 +524,7 @@ function init() {
     add(open,function(o,game){var locked=L.hasKey&&!game.keyGot;open.visible=!locked;shut.visible=locked;});
     /* UPGRADE VISUAL 8.0 — cenário vivo, resposta cinematográfica e ecos */
     (function(){
-      var decor=new T.Group();group.add(decor);
+      var decor=new T.Group();group.add(decor);decor.visible=false; /* Cenário limpo: o fundo planetário e as plataformas são os protagonistas. */
       function at(obj,x,y,z){obj.position.set(x,H-y,z);return obj;}
       /* FENDA TEMPORAL: uma anomalia elíptica em profundidade, não um alvo radial plano. */
       var reactor=new T.Group();decor.add(reactor);at(reactor,590,245,-104);

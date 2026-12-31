@@ -1,5 +1,5 @@
-/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 20.0
-   Integração segura com renderer3d.js 18.0.
+/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 21.0 — PLATAFORMAS ASTEROIDE 3D
+   Integração visual sobre renderer3d.js 19/20, sem alterar física ou colisões.
    Aproveita asteroides com texturas em cache, preserva decor/parallax e
    mantém intactas a física, colisões, controlos, ecos e lógica dos níveis.
    Carregar depois de core.js/levels.js e antes de ajustes.js/main.js. */
@@ -128,38 +128,98 @@
   }
 
   /* Só representação visual. A grelha original continua a controlar colisões. */
+  /* Plataformas rochosas 3D inspiradas na referência visual.
+     Cada segmento contínuo da grelha torna-se uma ilha única, com face rochosa,
+     recortes irregulares e rebordo azul-ciano. A grelha original continua a
+     controlar rigorosamente a física e as colisões. */
+  var ROCK_MATERIALS = null;
+  var ROCK_EDGE_MATERIAL = null;
+  var ROCK_GLOW_MATERIAL = null;
   window.TL_asteroides = function (T, L, group) {
     if (!T || !L || !L.grid || !group) return;
-    if (!SHADOW_MATERIAL) {
-      SHADOW_MATERIAL = new T.MeshBasicMaterial({
-        color: 0x09080d,
-        transparent: true,
-        opacity: 0.24,
-        depthWrite: false,
-        toneMapped: false
-      });
+    if (!ROCK_MATERIALS) {
+      ROCK_MATERIALS = [
+        new T.MeshStandardMaterial({color:0x303746,roughness:.96,metalness:.12}),
+        new T.MeshStandardMaterial({color:0x414858,roughness:.92,metalness:.1}),
+        new T.MeshStandardMaterial({color:0x222a38,roughness:1,metalness:.08}),
+        new T.MeshStandardMaterial({color:0x505361,roughness:.94,metalness:.12})
+      ];
+      ROCK_EDGE_MATERIAL = new T.MeshBasicMaterial({color:0x38d9ff,transparent:true,opacity:.98,toneMapped:false});
+      ROCK_GLOW_MATERIAL = new T.MeshBasicMaterial({color:0x078dff,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+      ROCK_MATERIALS.forEach(function(m){m.userData.timeLoopShared=true;});
+      ROCK_EDGE_MATERIAL.userData.timeLoopShared=true;
+      ROCK_GLOW_MATERIAL.userData.timeLoopShared=true;
     }
+    var H = 544;
+    var tile = 32;
+    var seed = 17;
+    function rand(){ seed=(seed*9301+49297)%233280; return seed/233280; }
+    function addIsland(xStart,row,count){
+      var width=count*tile;
+      var depth=42+Math.min(18,count*1.4);
+      var shape=new T.Shape();
+      var half=width/2;
+      shape.moveTo(-half,0);
+      var steps=Math.max(5,Math.floor(width/28));
+      for(var i=1;i<=steps;i++){
+        var px=-half+width*i/steps;
+        shape.lineTo(px,(rand()-.5)*2.8);
+      }
+      shape.lineTo(half,-depth*.36);
+      var sideSteps=Math.max(5,Math.floor(width/34));
+      for(var s=1;s<=sideSteps;s++){
+        var sx=half-width*s/sideSteps;
+        var sy=-depth*.36-(depth*.64)*(s/sideSteps)+(rand()-.5)*7;
+        shape.lineTo(sx,sy);
+      }
+      shape.closePath();
+      var geometry=new T.ExtrudeGeometry(shape,{depth:25,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:2.2,bevelThickness:2.2,curveSegments:3});
+      geometry.computeVertexNormals();
+      var rock=new T.Mesh(geometry,ROCK_MATERIALS[Math.floor(rand()*ROCK_MATERIALS.length)]);
+      rock.position.set(xStart+half,H-row*tile,-14);
+      rock.castShadow=false;rock.receiveShadow=false;rock.userData.timeLoopAsteroid=true;
+      group.add(rock);
 
-    L.grid.forEach(function (line, row) {
-      for (var col = 0; col < line.length; col++) {
-        if (line[col] !== 1) continue;
-        var count = 1;
-        while (count < 7 && line[col + count] === 1) count++;
-        var width = count * 32;
-        var material = getRockMaterial(T, width);
-        if (material) {
-          var rock = new T.Mesh(new T.PlaneGeometry(width, 32), material);
-          rock.position.set(col * 32 + width / 2, 544 - row * 32 - 16, 2);
-          rock.userData.timeLoopAsteroid = true;
-          group.add(rock);
+      /* Facetas rochosas na face frontal: dão volume sem excesso de polígonos. */
+      var facets=Math.max(3,Math.min(11,Math.floor(width/34)));
+      for(var f=0;f<facets;f++){
+        var fx=-half+12+rand()*Math.max(1,width-24);
+        var fy=-9-rand()*(depth-16);
+        var size=5+rand()*8;
+        var facet=new T.Mesh(new T.DodecahedronGeometry(1,0),ROCK_MATERIALS[Math.floor(rand()*ROCK_MATERIALS.length)]);
+        facet.position.set(xStart+half+fx,H-row*tile+fy,13+rand()*5);
+        facet.scale.set(size*1.35,size*.82,3+rand()*3);
+        facet.rotation.z=(rand()-.5)*.7;
+        facet.userData.timeLoopAsteroid=true;
+        group.add(facet);
+      }
 
-          /* Sombra curta, partilhada, para separar a rocha do fundo sem luzes caras. */
-          var shadow = new T.Mesh(new T.PlaneGeometry(width * 0.94, 5), SHADOW_MATERIAL);
-          shadow.position.set(col * 32 + width / 2, 544 - row * 32 - 27, 1.5);
-          shadow.userData.timeLoopAsteroidShadow = true;
-          group.add(shadow);
-        }
-        col += count - 1;
+      /* Linha superior contínua, com pequenos ressaltos naturais. */
+      var points=[];
+      for(var p=0;p<=steps*2;p++){
+        var tx=-half+width*p/(steps*2);
+        points.push(new T.Vector3(xStart+half+tx,H-row*tile+(rand()-.5)*1.6,14));
+      }
+      var curve=new T.CatmullRomCurve3(points);
+      var edge=new T.Mesh(new T.TubeGeometry(curve,Math.max(12,steps*5),2.15,5,false),ROCK_EDGE_MATERIAL);
+      edge.userData.timeLoopAsteroid=true;group.add(edge);
+      var glow=new T.Mesh(new T.TubeGeometry(curve,Math.max(12,steps*5),4.8,5,false),ROCK_GLOW_MATERIAL);
+      glow.position.z=-1.4;glow.userData.timeLoopAsteroid=true;group.add(glow);
+
+      /* Pequenas placas luminosas intermitentes no rebordo. */
+      for(var q=0;q<Math.min(7,Math.floor(width/42));q++){
+        var lx=xStart+14+rand()*Math.max(1,width-28);
+        var light=new T.Mesh(new T.BoxGeometry(5+rand()*5,1.5,1),ROCK_EDGE_MATERIAL);
+        light.position.set(lx,H-row*tile-1.5,18);light.rotation.z=(rand()-.5)*.08;group.add(light);
+      }
+    }
+    L.grid.forEach(function(line,row){
+      for(var col=0;col<line.length;col++){
+        if(line[col]!==1)continue;
+        var count=1;
+        while(col+count<line.length && line[col+count]===1)count++;
+        addIsland(col*tile,row,count);
+        col+=count-1;
       }
     });
   };
