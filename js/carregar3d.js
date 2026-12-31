@@ -1,4 +1,4 @@
-/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.0 — ASTEROIDES COM VEIOS DE ENERGIA INTEGRADOS
+/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 25.0 — ASTEROIDES + CRISTAIS VISÍVEIS
    Integração visual sobre renderer3d.js 19/20, sem alterar física ou colisões.
    Aproveita asteroides com texturas em cache, preserva decor/parallax e
    mantém intactas a física, colisões, controlos, ecos e lógica dos níveis.
@@ -135,6 +135,9 @@
   var ROCK_MATERIALS = null;
   var ROCK_EDGE_MATERIAL = null;
   var ROCK_GLOW_MATERIAL = null;
+  var CRYSTAL_MATERIALS = null;
+  var CRYSTAL_GLOW_MATERIAL = null;
+  var CRYSTAL_WHITE_MATERIAL = null;
   window.TL_asteroides = function (T, L, group) {
     if (!T || !L || !L.grid || !group) return;
     if (!ROCK_MATERIALS) {
@@ -163,8 +166,13 @@
       ];
       ROCK_EDGE_MATERIAL=new T.MeshBasicMaterial({color:0x70eaff,transparent:true,opacity:.98,toneMapped:false});
       ROCK_GLOW_MATERIAL=new T.MeshBasicMaterial({color:0x078dff,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+      CRYSTAL_MATERIALS=[0x35dfff,0x9d72ff,0x5af0d0,0xff80cf].map(function(col){return new T.MeshPhysicalMaterial({color:col,metalness:.18,roughness:.16,clearcoat:1,clearcoatRoughness:.06,emissive:col,emissiveIntensity:.72,flatShading:true});});
+      CRYSTAL_GLOW_MATERIAL=new T.MeshBasicMaterial({color:0x53dfff,transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+      CRYSTAL_WHITE_MATERIAL=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,toneMapped:false});
+      CRYSTAL_WHITE_MATERIAL.userData.timeLoopShared=true;
       ROCK_MATERIALS.forEach(function(m){m.userData.timeLoopShared=true;});
       ROCK_EDGE_MATERIAL.userData.timeLoopShared=true;ROCK_GLOW_MATERIAL.userData.timeLoopShared=true;
+      CRYSTAL_MATERIALS.forEach(function(m){m.userData.timeLoopShared=true;});CRYSTAL_GLOW_MATERIAL.userData.timeLoopShared=true;
     }
     var H=544,tile=32,seed=17021;
     function rand(){seed=(seed*9301+49297)%233280;return seed/233280;}
@@ -239,17 +247,22 @@
         vein.userData.timeLoopAsteroid=true;group.add(vein);
       }
 
-      /* Pequenos cristais azulados apenas em fissuras ocasionais; sem barras
-         retangulares nem elementos alinhados artificialmente. */
-      for(var light=0;light<Math.min(5,Math.floor(width/48));light++){
-        if(rand()<.35) continue;
-        var li=Math.floor(rand()*(crownProfile.length-1));
-        var lp=crownProfile[li];
-        var crystal=new T.Mesh(new T.OctahedronGeometry(1,0),ROCK_EDGE_MATERIAL);
-        crystal.position.set(xStart+half+lp.x,H-row*tile+lp.y-2,17+rand()*2);
-        crystal.scale.set(1.2+rand()*1.5,1.8+rand()*2.2,.8+rand()*.6);
-        crystal.rotation.z=(rand()-.5)*.8;
-        crystal.userData.timeLoopAsteroid=true;group.add(crystal);
+      /* CRISTAIS GRANDES E FACETADOS — colocados directamente nas ilhas
+         desenhadas por este carregador (não dependem do loop de plataformas
+         do renderer, que é substituído por TL_asteroides). */
+      var crystalCount=Math.max(1,Math.min(3,Math.floor(width/105)));
+      for(var light=0;light<crystalCount;light++){
+        var li=Math.min(crownProfile.length-1,Math.floor((light+1)*(crownProfile.length-1)/(crystalCount+1)));
+        var lp=crownProfile[li],cluster=new T.Group();
+        cluster.position.set(xStart+half+lp.x,H-row*tile+lp.y-5,22+rand()*2);
+        cluster.rotation.z=(rand()-.5)*.28;cluster.userData.timeLoopAsteroid=true;group.add(cluster);
+        var palette=CRYSTAL_MATERIALS[(Math.floor(rand()*CRYSTAL_MATERIALS.length))];
+        var main=new T.Mesh(new T.OctahedronGeometry(1,0),palette);main.scale.set(4.4,10.5,3.8);main.rotation.set(.12,.22,(rand()-.5)*.18);main.position.y=-5.2;cluster.add(main);
+        var left=new T.Mesh(new T.OctahedronGeometry(1,0),CRYSTAL_MATERIALS[(light+1)%CRYSTAL_MATERIALS.length]);left.scale.set(2.8,6.4,2.7);left.position.set(-4.4,-3.2,1.1);left.rotation.z=-.22;cluster.add(left);
+        var right=new T.Mesh(new T.OctahedronGeometry(1,0),CRYSTAL_MATERIALS[(light+2)%CRYSTAL_MATERIALS.length]);right.scale.set(2.5,7.2,2.4);right.position.set(4.1,-3.8,-.8);right.rotation.z=.24;cluster.add(right);
+        var core=new T.Mesh(new T.OctahedronGeometry(1,0),CRYSTAL_WHITE_MATERIAL);core.scale.set(.75,4.2,.75);core.position.set(0,-5.5,4.1);cluster.add(core);
+        var glow=new T.Mesh(new T.SphereGeometry(7,8,6),CRYSTAL_GLOW_MATERIAL);glow.position.set(0,-4,0);glow.userData.timeLoopAsteroid=true;cluster.add(glow);
+        var glint=new T.Mesh(new T.OctahedronGeometry(1,0),CRYSTAL_WHITE_MATERIAL);glint.scale.set(.48,2.6,.48);glint.position.set(-.8,-3.7,4.5);cluster.add(glint);
       }
     }
     L.grid.forEach(function(line,row){
@@ -363,7 +376,7 @@
     }
     if (!platformsReady) PATCH_LOG.push('ATENÇÃO: asteroides customizados não foram ativados; renderer original preservado nessa parte.');
 
-    console.info('TIME LOOP 3D: ' + PATCH_APPLIED + ' patches aplicados.');
+    console.info('TIME LOOP 3D LOADER 25.0: ' + PATCH_APPLIED + ' patches aplicados; asteroides e cristais facetados ativos.');
     if (PATCH_LOG.length) console.warn('TIME LOOP 3D diagnóstico:', PATCH_LOG.slice());
     return source;
   }
