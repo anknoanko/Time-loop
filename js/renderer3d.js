@@ -1,5 +1,5 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 18.0 — AVENTURA ESPACIAL + ASTEROIDES + BURACO NEGRO
-   Corrige a referência vertical das botas e posiciona a mochila atrás do astronauta no perfil lateral. Preserva física, colisões, controlos e ecos.
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 19.0 — AVENTURA ESPACIAL + ASTEROIDES + BURACO NEGRO
+   Melhora a gestão dos níveis e preserva o fundo procedural original; planeta principal em tons quentes.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
 'use strict';
@@ -67,8 +67,13 @@ function init() {
     for(var i=0;i<980;i++){var sx=(i*389+((i*17)%53))%W,sy=(i*211+((i*29)%47))%H,bright=.10+(i%17)/19,size=i%53===0?2.8:(i%9===0?1.8:1);x.fillStyle='rgba(232,239,255,'+bright+')';x.fillRect(sx,sy,size,size);if(i%53===0){x.strokeStyle='rgba(206,226,255,.32)';x.lineWidth=.8;x.beginPath();x.moveTo(sx-4,sy);x.lineTo(sx+4,sy);x.moveTo(sx,sy-4);x.lineTo(sx,sy+4);x.stroke();}}
     for(var j=0;j<20;j++){var sx2=(j*173+31)%W,sy2=(j*97+19)%H;x.strokeStyle='rgba(255,220,192,.27)';x.lineWidth=1;x.beginPath();x.moveTo(sx2-4,sy2);x.lineTo(sx2+4,sy2);x.moveTo(sx2,sy2-4);x.lineTo(sx2,sy2+4);x.stroke();}
     /* Planeta gigante parcialmente fora do enquadramento, com terminador e anéis. */
-    radial(x,828,165,190,'rgba(255,174,116,.19)','rgba(255,174,116,0)');
-    var p=x.createRadialGradient(782,115,8,833,168,132);p.addColorStop(0,'#f1d4bd');p.addColorStop(.25,'#b27b91');p.addColorStop(.58,'#59466f');p.addColorStop(.86,'#202947');p.addColorStop(1,'#0b1228');x.fillStyle=p;x.beginPath();x.arc(833,168,112,0,6.29);x.fill();
+    radial(x,828,165,225,'rgba(255,132,35,.32)','rgba(255,80,15,0)');
+    radial(x,828,165,165,'rgba(255,190,65,.16)','rgba(255,100,20,0)');
+    var p=x.createRadialGradient(782,115,8,833,168,132);
+    p.addColorStop(0,'#fff0a1');p.addColorStop(.20,'#ffcf65');
+    p.addColorStop(.42,'#e98642');p.addColorStop(.62,'#a94343');
+    p.addColorStop(.82,'#492b48');p.addColorStop(1,'#10152d');
+    x.fillStyle=p;x.beginPath();x.arc(833,168,112,0,6.29);x.fill();
     x.save();x.translate(833,168);x.rotate(-.28);x.strokeStyle='rgba(236,190,174,.48)';x.lineWidth=8;x.beginPath();x.ellipse(0,0,174,35,0,Math.PI,Math.PI*2);x.stroke();x.strokeStyle='rgba(126,161,205,.38)';x.lineWidth=5;x.beginPath();x.ellipse(0,0,174,35,0,0,Math.PI);x.stroke();x.restore();
     /* Pequena lua quente para quebrar a simetria cromática. */
     var moon=x.createRadialGradient(125,360,2,145,378,42);moon.addColorStop(0,'#f7d8b2');moon.addColorStop(.55,'#8e7189');moon.addColorStop(1,'rgba(33,34,62,0)');x.fillStyle=moon;x.beginPath();x.arc(145,378,42,0,6.29);x.fill();
@@ -405,7 +410,33 @@ function init() {
     }
   }
   var level=null,group=null,items=[],ghosts=[],player=null;
-  function build(L){if(group)group.traverse(function(o){if(o.isMesh){o.geometry.dispose();}if(o.isSprite&&o.material)o.material.dispose();});world.children.slice().forEach(function(c){c.traverse(function(o){if(o.isMesh)o.geometry.dispose();});world.remove(c);});level=L;items=[];ghosts=[];group=new T.Group();world.add(group);
+  function build(L){
+    /* Limpeza isolada: remove apenas o grupo do nível anterior.
+       Player, ecos, fundo, parallax e materiais globais ficam intactos. */
+    if(group){
+      var disposedGeometries=[],disposedMaterials=[];
+      function isSharedMaterial(m){
+        for(var key in mats)if(mats[key]===m)return true;
+        return false;
+      }
+      group.traverse(function(o){
+        if(o.geometry && disposedGeometries.indexOf(o.geometry)<0){
+          disposedGeometries.push(o.geometry);o.geometry.dispose();
+        }
+        if(o.material){
+          var list=Array.isArray(o.material)?o.material:[o.material];
+          list.forEach(function(m){
+            if(m && !isSharedMaterial(m) && disposedMaterials.indexOf(m)<0){
+              disposedMaterials.push(m);m.dispose();
+            }
+          });
+        }
+      });
+      world.remove(group);
+      group=null;
+    }
+    level=L;items=[];group=new T.Group();world.add(group);
+    ghosts.forEach(function(g){g.visible=false;});
     /* PLATAFORMAS-ASTEROIDE — apenas representação 3D.
        A grelha, posições, dimensões e colisões continuam no motor 2D. */
     var rockMats=[
@@ -576,7 +607,7 @@ function init() {
       for(var p=0;p<Q.motes;p++){var x=12+(p*197)%936,y=25+(p*109)%490;var s=halo(decor,x,y,5+(p%4)*2,p%3?0x53dfff:0xff69d7,.42);motes.push({o:s,x:x,y:y,phase:p*.83,speed:.45+(p%5)*.13});}
       add(motes,function(arr,game,t){arr.forEach(function(m){m.o.position.y=H-(m.y+Math.sin(t*m.speed+m.phase)*13);m.o.position.x=m.x+Math.cos(t*.3+m.phase)*9;m.o.material.opacity=.18+(Math.sin(t*2+m.phase)+1)*.22;});});
     })();
-    player=astronaut(false);
+    if(!player)player=astronaut(!1);
   }
   api.resize=function(left,top,w,h){cv.style.left=left+'px';cv.style.top=top+'px';renderer.setSize(Math.max(1,w),Math.max(1,h));};
   api.show=function(v){cv.style.display=v?'block':'none';};
