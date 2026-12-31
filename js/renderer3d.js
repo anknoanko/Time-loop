@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 26.0 — CRISTAIS FACETADOS + BURACO NEGRO CINEMATOGRÁFICO + EVA
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 27.0 — BURACO NEGRO REFORÇADO + CRISTAIS INTEGRADOS
    Melhora a gestão dos níveis e preserva o fundo procedural original; planeta principal em tons quentes.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -12,6 +12,7 @@ else {
 }
 function init() {
   var T=window.THREE,W=960,H=544,renderer;
+  console.info('TIME LOOP RENDERER 27.0 ATIVO — se esta mensagem não aparecer, o site está a carregar outro ficheiro.');
   /* Qualidade adaptativa: torus reduzidos em mobile; sombras apenas em desktop. */
   var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'') || (navigator.maxTouchPoints||0)>1;
   var lowEnd=mobile && ((navigator.deviceMemory && navigator.deviceMemory<=3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency<=4));
@@ -610,24 +611,24 @@ function init() {
     var e=L.exit,ex=e.x+e.w/2,ey=e.y+e.h/2,open=new T.Group(),shut=new T.Group();group.add(open,shut);
     /* BURACO NEGRO 26.0: horizonte profundo, disco de acreção inclinado,
        anéis relativísticos coloridos e matéria luminosa em órbita. */
-    var blackHole=mesh(open,new T.CircleGeometry(25,64),new T.MeshBasicMaterial({color:0x000006,side:T.DoubleSide}),ex,H-ey,1);
-    var shadowRim=mesh(open,new T.TorusGeometry(25.5,4.2,12,Q.bigSeg),new T.MeshBasicMaterial({color:0x080713,transparent:true,opacity:1}),ex,H-ey,2);
-    var horizon=mesh(open,new T.TorusGeometry(24.2,1.25,10,Q.torus+8),new T.MeshBasicMaterial({color:0xb8a4ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
-    var whiteRing=mesh(open,new T.TorusGeometry(34,2.0,12,Q.torus+12),new T.MeshBasicMaterial({color:0x9beaff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,6);
-    var innerRing=mesh(open,new T.TorusGeometry(29,1.0,8,Q.torus+8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,7);
-    var accretion=mesh(open,new T.TorusGeometry(39,6.2,12,Q.bigSeg),new T.MeshBasicMaterial({color:0xff8a48,transparent:true,opacity:.86,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,3);
-    accretion.scale.set(1.62,.43,1);accretion.rotation.z=-.28;
-    var accretion2=mesh(open,new T.TorusGeometry(48,2.1,8,Q.bigSeg),new T.MeshBasicMaterial({color:0x9c63ff,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,2.5);
-    accretion2.scale.set(1.42,.34,1);accretion2.rotation.z=.34;
-    var lensArc=mesh(open,new T.TorusGeometry(31,1.1,8,Q.bigSeg,Math.PI*1.35),new T.MeshBasicMaterial({color:0xe8f8ff,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,8);
-    lensArc.scale.set(1.35,.62,1);lensArc.rotation.z=2.4;
+    var blackHole=mesh(open,new T.CircleGeometry(34,64),new T.MeshBasicMaterial({color:0x000006,side:T.DoubleSide}),ex,H-ey,1);
+    var shadowRim=mesh(open,new T.TorusGeometry(35,5.2,12,Q.bigSeg),new T.MeshBasicMaterial({color:0x080713,transparent:true,opacity:1}),ex,H-ey,2);
+    var horizon=mesh(open,new T.TorusGeometry(33,1.8,10,Q.torus+8),new T.MeshBasicMaterial({color:0xb8a4ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
+    var whiteRing=mesh(open,new T.TorusGeometry(47,2.8,12,Q.torus+12),new T.MeshBasicMaterial({color:0xb7f4ff,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,6);
+    var innerRing=mesh(open,new T.TorusGeometry(39,1.5,8,Q.torus+8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,7);
+    var accretion=mesh(open,new T.TorusGeometry(58,8.5,12,Q.bigSeg),new T.MeshBasicMaterial({color:0xff7138,transparent:true,opacity:.98,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,3);
+    accretion.scale.set(1.72,.42,1);accretion.rotation.z=-.28;
+    var accretion2=mesh(open,new T.TorusGeometry(70,3.0,8,Q.bigSeg),new T.MeshBasicMaterial({color:0xb56cff,transparent:true,opacity:.88,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,2.5);
+    accretion2.scale.set(1.55,.32,1);accretion2.rotation.z=.34;
+    var lensArc=mesh(open,new T.TorusGeometry(43,1.6,8,Q.bigSeg,Math.PI*1.35),new T.MeshBasicMaterial({color:0xe8f8ff,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,8);
+    lensArc.scale.set(1.48,.62,1);lensArc.rotation.z=2.4;
     var holeParticles=[];
     for(var hp=0;hp<18;hp++){
-      var pa=hp*2.399,pr=34+(hp%6)*3.5;
+      var pa=hp*2.399,pr=48+(hp%6)*4.5;
       var particle=mesh(open,new T.SphereGeometry(.75+(hp%3)*.28,6,5),new T.MeshBasicMaterial({color:hp%3===0?0xffe7a0:(hp%3===1?0x9cecff:0xff9b68),transparent:true,opacity:.88,blending:T.AdditiveBlending,depthWrite:false}),ex+Math.cos(pa)*pr,H-ey+Math.sin(pa)*pr*.34,9+(hp%4));
       holeParticles.push({o:particle,a:pa,r:pr,s:.45+(hp%5)*.12,z:9+(hp%4)});
     }
-    halo(open,ex,ey,112,0x9c75ff,.28);halo(open,ex,ey,76,0xffa45f,.22);
+    halo(open,ex,ey,158,0x9c75ff,.42);halo(open,ex,ey,112,0xffa45f,.34);
     /* Portal bloqueado: núcleo escuro e aro vermelho, mantendo a regra da chave. */
     var lockedCore=mesh(shut,new T.CircleGeometry(23,40),new T.MeshBasicMaterial({color:0x16070d,side:T.DoubleSide}),ex,H-ey,1);
     var lockedRing=mesh(shut,new T.TorusGeometry(31,3.5,10,Q.torus+8),new T.MeshBasicMaterial({color:0xff536f,transparent:true,opacity:.94,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
