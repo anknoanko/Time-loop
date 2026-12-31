@@ -172,7 +172,7 @@
       var width=count*tile,half=width/2;
       var depth=43+Math.min(25,count*1.8),steps=Math.max(7,Math.floor(width/22));
       var shape=new T.Shape();shape.moveTo(-half,0);
-      for(var i=1;i<=steps;i++){var px=-half+width*i/steps;shape.lineTo(px,(rand()-.5)*2.0);}
+      for(var i=1;i<=steps;i++){var px=-half+width*i/steps;var crown=(rand()-.5)*5.8;shape.lineTo(px,crown);}
       shape.lineTo(half,-depth*.24);
       var lower=Math.max(7,Math.floor(width/25));
       for(var j=1;j<=lower;j++){
@@ -213,8 +213,27 @@
         var ex=-half+width*e/(steps*2);edgePts.push(new T.Vector3(xStart+half+ex,H-row*tile+(rand()-.5)*1.2,17));
       }
       var edgeCurve=new T.CatmullRomCurve3(edgePts);
-      var glow=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(16,steps*6),5.6,6,false),ROCK_GLOW_MATERIAL);glow.position.z=-1.5;glow.userData.timeLoopAsteroid=true;group.add(glow);
-      var edge=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(16,steps*6),1.65,6,false),ROCK_EDGE_MATERIAL);edge.userData.timeLoopAsteroid=true;group.add(edge);
+      var glow=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(20,steps*8),8.2,8,false),ROCK_GLOW_MATERIAL);glow.position.z=-1.5;glow.userData.timeLoopAsteroid=true;group.add(glow);
+      var edge=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(20,steps*8),2.65,8,false),ROCK_EDGE_MATERIAL);edge.userData.timeLoopAsteroid=true;group.add(edge);
+      /* Crista superior irregular: pequenos ressaltos rochosos sob o rebordo,
+         com uma linha de energia azul que acompanha o relevo. É apenas visual;
+         a superfície de colisão continua a ser a grelha original. */
+      var crestCount=Math.max(5,Math.min(22,Math.floor(width/18)));
+      for(var cr=0;cr<crestCount;cr++){
+        var cx=xStart+7+((cr+.5)/crestCount)*Math.max(1,width-14);
+        var ch=2.2+rand()*4.8, cw=5+rand()*10;
+        var ridge=new T.Mesh(new T.DodecahedronGeometry(1,0),ROCK_MATERIALS[1+Math.floor(rand()*3)]);
+        ridge.position.set(cx,H-row*tile+1.2+ch*.18,18.5+rand()*2);
+        ridge.scale.set(cw,ch,2.2+rand()*1.8);
+        ridge.rotation.z=(rand()-.5)*.22;
+        ridge.userData.timeLoopAsteroid=true;group.add(ridge);
+        if(cr%2===0){
+          var glint=new T.Mesh(new T.BoxGeometry(cw*.9,.85,1.1),ROCK_EDGE_MATERIAL);
+          glint.position.set(cx,H-row*tile+1.5+ch*.52,21.2);
+          glint.rotation.z=(rand()-.5)*.12;
+          glint.userData.timeLoopAsteroid=true;group.add(glint);
+        }
+      }
       for(var light=0;light<Math.min(8,Math.floor(width/34));light++){
         var lx=xStart+12+rand()*Math.max(1,width-24);
         var crystal=new T.Mesh(new T.BoxGeometry(4+rand()*7,1.3,1.4),ROCK_EDGE_MATERIAL);
