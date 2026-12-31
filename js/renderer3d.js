@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 19.0 — AVENTURA ESPACIAL + ASTEROIDES + BURACO NEGRO
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 20.0 — ATMOSFERA VIVA + EVA CINEMATOGRÁFICO + OTIMIZAÇÃO
    Melhora a gestão dos níveis e preserva o fundo procedural original; planeta principal em tons quentes.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -33,7 +33,7 @@ function init() {
   cv.style.cssText='position:absolute;z-index:0;display:none;pointer-events:none';
   document.body.insertBefore(cv,document.getElementById('game'));
   try { renderer=new T.WebGLRenderer({canvas:cv,antialias:Q.antialias,alpha:false,powerPreference:'high-performance'}); }
-  catch(e){ return; }
+  catch(e){ console.warn('TIME LOOP: WebGL indisponível; o jogo mantém o renderer 2D.',e); return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Q.pixelRatio));
   if(renderer.outputColorSpace!==undefined && T.SRGBColorSpace) renderer.outputColorSpace=T.SRGBColorSpace;
   if(renderer.toneMapping!==undefined) { renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; }
@@ -110,6 +110,25 @@ function init() {
     bgPlane.material.needsUpdate=true;
     if(oldMap && oldMap!==texture)oldMap.dispose();
   },undefined,function(error){console.warn('TIME LOOP: js/fundo.png não carregou; a usar fundo procedural.',error);});
+  /* Camada atmosférica de partículas: profundidade subtil sem poluir o fundo.
+     Points mantém poucos draw calls e fica atrás das plataformas/personagem. */
+  var ambientFX=new T.Group();scene.add(ambientFX);
+  function makeDust(count,color,size,opacity,seed){
+    var positions=new Float32Array(count*3),state=seed||17;
+    for(var i=0;i<count;i++){
+      state=(state*1664525+1013904223)>>>0;
+      positions[i*3]=((state/4294967296)*W);
+      state=(state*1664525+1013904223)>>>0;
+      positions[i*3+1]=H-((state/4294967296)*H);
+      positions[i*3+2]=-82+(i%7)*1.5;
+    }
+    var geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));
+    var material=new T.PointsMaterial({color:color,size:size,transparent:true,opacity:opacity,blending:T.AdditiveBlending,depthWrite:false,sizeAttenuation:false});
+    var points=new T.Points(geo,material);points.frustumCulled=false;ambientFX.add(points);
+    return points;
+  }
+  var dustFar=makeDust(Q.motes*2,0x8ebdff,1.35,.34,721);
+  var dustNear=makeDust(Q.motes,0x79eaff,2.0,.22,1907);
   /* As camadas procedurais antigas ficam desligadas: a nova imagem já contém
      nebulosa, asteroides, planeta e estação. O movimento subtil é aplicado à imagem. */
   var parallax=new T.Group();parallax.visible=false;scene.add(parallax);
@@ -181,8 +200,10 @@ function init() {
     box(torso,0,5.4,6.25,5.7,5.5,.9,dark,.15);
     box(torso,0,5.6,6.78,4.6,4.1,.38,0x172b43,.15);
     box(torso,0,7.5,7.02,3.8,.48,.2,metal,.3);
+    var chestLights=[];
     for(var led=0;led<3;led++){
       var l=ell(torso,.48,.48,.22,[0x45f0d1,0xffc45b,0xff735f][led],-1.15+led*1.15,5.1,7.05,.8);
+      chestLights.push(l);
     }
     /* gola pressurizada, fechos, costuras e válvulas */
     var neck=new T.Group();torso.add(neck);neck.position.set(0,14.4,0);
@@ -372,7 +393,7 @@ function init() {
     var aura=halo(g,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);
     var impactRing=new T.Mesh(new T.TorusGeometry(8,.72,6,Q.torus),new T.MeshBasicMaterial({color:ghost?0x65f7ff:0x70eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
     impactRing.position.set(0,-15,7);impactRing.scale.set(.35,.22,1);g.add(impactRing);
-    g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,packRoot:packRoot,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
+    g.userData={body:pelvis,torso:torso,head:head,visorReflection:visorReflection,visorReflection2:visorReflection2,chestLights:chestLights,arms:arms,legs:legs,packRoot:packRoot,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
     world.add(g);return g;
   }
   function updateLink(link,a,b){
@@ -422,11 +443,13 @@ function init() {
       }else if(!ground){
         /* Voo com jetpack: postura compacta e controlada, sem pose de salto.
            Braços junto ao fato, pernas ligeiramente dobradas e botas alinhadas. */
-        u.legs[0].hip.rotation.z=-.16;u.legs[1].hip.rotation.z=-.10;
-        u.legs[0].knee.rotation.z=.48;u.legs[1].knee.rotation.z=.42;
-        u.legs[0].boot.rotation.z=-.18;u.legs[1].boot.rotation.z=-.14;
-        u.arms[0].shoulder.rotation.z=-.24;u.arms[1].shoulder.rotation.z=.24;
-        u.arms[0].elbow.rotation.z=.38;u.arms[1].elbow.rotation.z=.38;
+        var floatPose=Math.sin(t*2.15+(u.ghost?.9:0));
+        var drift=Math.max(-1,Math.min(1,vx/4));
+        u.legs[0].hip.rotation.z=-.16+floatPose*.035-drift*.025;u.legs[1].hip.rotation.z=-.10-floatPose*.03-drift*.025;
+        u.legs[0].knee.rotation.z=.48+Math.sin(t*1.8+1)*.035;u.legs[1].knee.rotation.z=.42+Math.sin(t*1.8+2)*.035;
+        u.legs[0].boot.rotation.z=-.18-floatPose*.025;u.legs[1].boot.rotation.z=-.14+floatPose*.025;
+        u.arms[0].shoulder.rotation.z=-.24+floatPose*.018-drift*.025;u.arms[1].shoulder.rotation.z=.24-floatPose*.018-drift*.025;
+        u.arms[0].elbow.rotation.z=.38+Math.sin(t*2.0)*.025;u.arms[1].elbow.rotation.z=.38-Math.sin(t*2.0)*.025;
       }else{
         var breathe=Math.sin(t*2.7);
         u.legs[0].hip.rotation.z=.035*breathe;u.legs[1].hip.rotation.z=-.035*breathe;
@@ -442,6 +465,10 @@ function init() {
       u.torso.rotation.z=ground?-.045*speed+Math.sin(phase)*.018*speed:Math.max(-.10,Math.min(.10,vx*.009))-.035;
       u.head.rotation.z=ground?Math.sin(t*2.4)*.012:Math.max(-.035,Math.min(.035,vx*.004));
       u.head.position.y=14+(ground?Math.sin(phase*2)*.16*speed:Math.sin(t*8)*.10)-impact*1.2;
+      /* Reflexo da viseira e telemetria do peito respiram com a luz ambiente. */
+      if(u.visorReflection){u.visorReflection.rotation.z=-.16+Math.sin(t*.72)*.025;u.visorReflection.scale.x=4.7+Math.sin(t*1.1)*.22;}
+      if(u.visorReflection2){u.visorReflection2.position.x=4.1+Math.sin(t*.58)*.28;u.visorReflection2.scale.x=2.4+.12*Math.sin(t*1.35);}
+      if(u.chestLights){for(var cl=0;cl<u.chestLights.length;cl++){var pulse=.94+.12*Math.sin(t*3.2+cl*1.7+(u.ghost?1:0));u.chestLights[cl].scale.set(pulse,pulse,pulse);}}
       u.ring.rotation.z=t*(u.ghost?1.2:.45);
       if(u.ghost)u.ring.material.opacity=.68+.18*Math.sin(t*5);
       /* Cachecol responde à velocidade e à direção vertical. */
@@ -697,6 +724,11 @@ function init() {
     while(ghosts.length<game.ghosts.length)ghosts.push(astronaut(true));
     ghosts.forEach(function(g,i){g.visible=i<game.ghosts.length;if(g.visible)place(g,game.ghosts[i].ent,t);});
     place(player,game.player,t);
+    /* Parallax atmosférico em duas profundidades; deslocação mínima e barata. */
+    dustFar.position.x=Math.sin(t*.075)*5;dustFar.position.y=Math.cos(t*.061)*3;
+    dustFar.rotation.z=Math.sin(t*.025)*.0012;
+    dustNear.position.x=Math.cos(t*.11)*8;dustNear.position.y=Math.sin(t*.09)*5;
+    dustNear.rotation.z=-Math.sin(t*.031)*.0018;
     /* Câmara fixa da base 2.5D: evita introduzir movimento visual desnecessário. */
     cam.position.x=0;cam.position.y=0;
     renderer.render(scene,cam);
