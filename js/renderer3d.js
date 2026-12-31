@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 27.0 — BURACO NEGRO REFORÇADO + CRISTAIS INTEGRADOS
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 28.0 — PORTAL FINAL PRETO E BRANCO
    Melhora a gestão dos níveis e preserva o fundo procedural original; planeta principal em tons quentes.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -12,7 +12,7 @@ else {
 }
 function init() {
   var T=window.THREE,W=960,H=544,renderer;
-  console.info('TIME LOOP RENDERER 27.0 ATIVO — se esta mensagem não aparecer, o site está a carregar outro ficheiro.');
+  console.info('TIME LOOP RENDERER 28.0 ATIVO — se esta mensagem não aparecer, o site está a carregar outro ficheiro.');
   /* Qualidade adaptativa: torus reduzidos em mobile; sombras apenas em desktop. */
   var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'') || (navigator.maxTouchPoints||0)>1;
   var lowEnd=mobile && ((navigator.deviceMemory && navigator.deviceMemory<=3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency<=4));
@@ -609,41 +609,50 @@ function init() {
     function gem(obj,col,geo){var g=new T.Group(),cr=mesh(g,geo,mat(col,.72),0,0,0),core=mesh(g,new T.OctahedronGeometry(4),mat(0xffffff,.85),0,0,5);halo(g,0,H,54,col,.7);var ring=mesh(g,new T.TorusGeometry(14,1.1,8,32),mat(col,.8),0,0,-3);group.add(g);add(g,function(o,game,t){o.visible=!obj.got;o.position.set(obj.x+8,H-obj.y-8+Math.sin(t*3+obj.x)*4,0);cr.rotation.set(.35,t*1.7,.25);core.rotation.set(t*1.5,-t*2,0);ring.rotation.z=t*.8;});}
     L.orbs.forEach(function(o){gem(o,0xb77bff,new T.OctahedronGeometry(10,1));});if(L.key)gem(L.key,0xffd34d,new T.TorusGeometry(7,3,10,20));
     var e=L.exit,ex=e.x+e.w/2,ey=e.y+e.h/2,open=new T.Group(),shut=new T.Group();group.add(open,shut);
-    /* BURACO NEGRO 26.0: horizonte profundo, disco de acreção inclinado,
-       anéis relativísticos coloridos e matéria luminosa em órbita. */
-    var blackHole=mesh(open,new T.CircleGeometry(34,64),new T.MeshBasicMaterial({color:0x000006,side:T.DoubleSide}),ex,H-ey,1);
-    var shadowRim=mesh(open,new T.TorusGeometry(35,5.2,12,Q.bigSeg),new T.MeshBasicMaterial({color:0x080713,transparent:true,opacity:1}),ex,H-ey,2);
-    var horizon=mesh(open,new T.TorusGeometry(33,1.8,10,Q.torus+8),new T.MeshBasicMaterial({color:0xb8a4ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
-    var whiteRing=mesh(open,new T.TorusGeometry(47,2.8,12,Q.torus+12),new T.MeshBasicMaterial({color:0xb7f4ff,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,6);
-    var innerRing=mesh(open,new T.TorusGeometry(39,1.5,8,Q.torus+8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,7);
-    var accretion=mesh(open,new T.TorusGeometry(58,8.5,12,Q.bigSeg),new T.MeshBasicMaterial({color:0xff7138,transparent:true,opacity:.98,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,3);
-    accretion.scale.set(1.72,.42,1);accretion.rotation.z=-.28;
-    var accretion2=mesh(open,new T.TorusGeometry(70,3.0,8,Q.bigSeg),new T.MeshBasicMaterial({color:0xb56cff,transparent:true,opacity:.88,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,2.5);
-    accretion2.scale.set(1.55,.32,1);accretion2.rotation.z=.34;
-    var lensArc=mesh(open,new T.TorusGeometry(43,1.6,8,Q.bigSeg,Math.PI*1.35),new T.MeshBasicMaterial({color:0xe8f8ff,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,8);
-    lensArc.scale.set(1.48,.62,1);lensArc.rotation.z=2.4;
+    /* BURACO NEGRO 28.0 — portal monocromático de vitória.
+       O centro negro representa o horizonte; o anel branco é a zona de chegada.
+       Mantém L.exit e a regra L.hasKey/game.keyGot sem alterar a lógica do jogo. */
+    var blackHole=mesh(open,new T.CircleGeometry(36,72),new T.MeshBasicMaterial({color:0x000000,side:T.DoubleSide}),ex,H-ey,1);
+    var shadowRim=mesh(open,new T.TorusGeometry(37,7.2,14,Q.bigSeg),new T.MeshBasicMaterial({color:0x030306,transparent:true,opacity:1}),ex,H-ey,2);
+    var eventHorizon=mesh(open,new T.TorusGeometry(36,2.2,12,Q.torus+12),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.96,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,5);
+    /* O disco branco é largo, inclinado e irregular na leitura visual, não um aro decorativo fino. */
+    var accretion=mesh(open,new T.TorusGeometry(58,7.4,14,Q.bigSeg),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,3);
+    accretion.scale.set(1.72,.39,1);accretion.rotation.z=-.31;
+    var accretionCore=mesh(open,new T.TorusGeometry(48,2.0,10,Q.bigSeg),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.98,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,4);
+    accretionCore.scale.set(1.7,.42,1);accretionCore.rotation.z=-.31;
+    /* Aro de chegada branco: esta é a zona luminosa que identifica a vitória. */
+    var whiteRing=mesh(open,new T.TorusGeometry(76,3.8,14,Q.bigSeg),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.98,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,7);
+    whiteRing.scale.set(1.18,.78,1);
+    var innerRing=mesh(open,new T.TorusGeometry(43,1.5,10,Q.torus+8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,8);
+    var lensArc=mesh(open,new T.TorusGeometry(66,2.0,10,Q.bigSeg,Math.PI*1.42),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,9);
+    lensArc.scale.set(1.38,.63,1);lensArc.rotation.z=2.35;
     var holeParticles=[];
-    for(var hp=0;hp<18;hp++){
-      var pa=hp*2.399,pr=48+(hp%6)*4.5;
-      var particle=mesh(open,new T.SphereGeometry(.75+(hp%3)*.28,6,5),new T.MeshBasicMaterial({color:hp%3===0?0xffe7a0:(hp%3===1?0x9cecff:0xff9b68),transparent:true,opacity:.88,blending:T.AdditiveBlending,depthWrite:false}),ex+Math.cos(pa)*pr,H-ey+Math.sin(pa)*pr*.34,9+(hp%4));
-      holeParticles.push({o:particle,a:pa,r:pr,s:.45+(hp%5)*.12,z:9+(hp%4)});
+    for(var hp=0;hp<28;hp++){
+      var pa=hp*2.399,pr=57+(hp%7)*5.2;
+      var particle=mesh(open,new T.SphereGeometry(.8+(hp%3)*.34,7,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex+Math.cos(pa)*pr,H-ey+Math.sin(pa)*pr*.36,10+(hp%4));
+      holeParticles.push({o:particle,a:pa,r:pr,s:.38+(hp%6)*.11,z:10+(hp%4)});
     }
-    halo(open,ex,ey,158,0x9c75ff,.42);halo(open,ex,ey,112,0xffa45f,.34);
-    /* Portal bloqueado: núcleo escuro e aro vermelho, mantendo a regra da chave. */
-    var lockedCore=mesh(shut,new T.CircleGeometry(23,40),new T.MeshBasicMaterial({color:0x16070d,side:T.DoubleSide}),ex,H-ey,1);
-    var lockedRing=mesh(shut,new T.TorusGeometry(31,3.5,10,Q.torus+8),new T.MeshBasicMaterial({color:0xff536f,transparent:true,opacity:.94,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
-    var lockedInner=mesh(shut,new T.TorusGeometry(19,1.6,8,Q.torus),new T.MeshBasicMaterial({color:0xff9aa9,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,5);
-    halo(shut,ex,ey,88,0xff536f,.42);
+    var whiteAura=halo(open,ex,ey,190,0xffffff,.5);
+    var innerAura=halo(open,ex,ey,116,0xffffff,.28);
+    /* Quando falta a chave, o portal permanece fechado e monocromático, sem vermelho. */
+    var lockedCore=mesh(shut,new T.CircleGeometry(25,48),new T.MeshBasicMaterial({color:0x020204,side:T.DoubleSide}),ex,H-ey,1);
+    var lockedRing=mesh(shut,new T.TorusGeometry(34,3.2,12,Q.torus+10),new T.MeshBasicMaterial({color:0x77777f,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,4);
+    var lockedInner=mesh(shut,new T.TorusGeometry(21,1.4,8,Q.torus),new T.MeshBasicMaterial({color:0xbfc0c8,transparent:true,opacity:.62,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),ex,H-ey,5);
+    halo(shut,ex,ey,92,0x9b9ba3,.2);
     add(open,function(o,game,t){
-      whiteRing.rotation.z=t*.16;innerRing.rotation.z=-t*.28;
-      accretion.rotation.z=-.28+t*.2;accretion2.rotation.z=.34-t*.14;
-      lensArc.rotation.z=2.4-t*.09;horizon.scale.setScalar(1+.035*Math.sin(t*2.2));
-      shadowRim.scale.setScalar(1+.018*Math.sin(t*1.7));
-      accretion.material.opacity=.68+.18*(.5+.5*Math.sin(t*3.1));
-      accretion2.material.opacity=.48+.2*(.5+.5*Math.cos(t*2.4));
-      holeParticles.forEach(function(p){var a=p.a+t*p.s,rr=p.r+Math.sin(t*2+p.a)*2;p.o.position.set(ex+Math.cos(a)*rr,H-ey+Math.sin(a)*rr*.34,p.z);});
+      whiteRing.rotation.z=t*.12;innerRing.rotation.z=-t*.22;
+      accretion.rotation.z=-.31+t*.13;accretionCore.rotation.z=-.31-t*.17;
+      lensArc.rotation.z=2.35-t*.075;
+      eventHorizon.scale.setScalar(1+.025*Math.sin(t*2.1));
+      shadowRim.scale.setScalar(1+.014*Math.sin(t*1.6));
+      whiteRing.material.opacity=.82+.16*(.5+.5*Math.sin(t*2.4));
+      accretion.material.opacity=.72+.2*(.5+.5*Math.sin(t*3.0));
+      accretionCore.material.opacity=.72+.24*(.5+.5*Math.cos(t*2.6));
+      whiteAura.material.opacity=.34+.13*(.5+.5*Math.sin(t*1.8));
+      innerAura.material.opacity=.18+.1*(.5+.5*Math.sin(t*2.7));
+      holeParticles.forEach(function(p){var a=p.a+t*p.s,rr=p.r+Math.sin(t*1.8+p.a)*2.4;p.o.position.set(ex+Math.cos(a)*rr,H-ey+Math.sin(a)*rr*.36,p.z);});
     });
-    add(shut,function(o,game,t){lockedRing.rotation.z=t*.24;lockedInner.rotation.z=-t*.31;});
+    add(shut,function(o,game,t){lockedRing.rotation.z=t*.18;lockedInner.rotation.z=-t*.24;});
     add(open,function(o,game){var locked=L.hasKey&&!game.keyGot;open.visible=!locked;shut.visible=locked;});
     /* UPGRADE VISUAL 8.0 — cenário vivo, resposta cinematográfica e ecos */
     (function(){
