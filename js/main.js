@@ -1,6 +1,6 @@
 /* TIME LOOP - main.js
    COSMIC EXPLORER - NEBULA CINEMATIC EDITION
-   v5: jogo ajustado ao ecrã + joystick discreto desenhado no canvas por baixo do astronauta.
+   v6: joystick visível na zona preta inferior esquerda, por baixo do personagem e oposto ao salto.
 */
 (function () {
 'use strict';
@@ -648,51 +648,68 @@ function drawKey(k){var x=k.x+12,y=k.y+10+Math.sin(time*4)*4;ctx.save();ctx.tran
 function drawOrb(o){var x=o.x+8,y=o.y+8+Math.sin(time*4+o.x)*3;ctx.save();ctx.translate(x,y);ctx.rotate(time*.7);ctx.shadowColor='#ffb17e';ctx.shadowBlur=20;ctx.fillStyle=gradient(-8,-9,16,18,[[0,'#fff0d2'],[.4,'#e5a276'],[1,'#8d526d']]);ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,-3);ctx.lineTo(6,5);ctx.lineTo(0,9);ctx.lineTo(-6,5);ctx.lineTo(-7,-3);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffe2bd';ctx.lineWidth=1;ctx.stroke();rect(-2,-5,2,6,'#fff');ctx.restore();ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#f0ad83';ctx.beginPath();ctx.ellipse(x,y,14,5,time*.6,0,Math.PI*2);ctx.stroke();ctx.restore();}
 function drawExit(ex,locked){var c=locked?'#ff7770':'#91e4c5',pulse=.72+Math.sin(time*4)*.22;ctx.save();ctx.shadowColor=c;ctx.shadowBlur=28;round(ex.x-8,ex.y-6,ex.w+16,ex.h+12,12,'#393044');ctx.restore();round(ex.x,ex.y,ex.w,ex.h,9,'#171b2d');outline(ex.x,ex.y,ex.w,ex.h,9,c,3);ctx.save();ctx.globalAlpha=pulse;ctx.shadowColor=c;ctx.shadowBlur=22;outline(ex.x+5,ex.y+5,ex.w-10,ex.h-10,7,c,2);ctx.restore();ctx.save();ctx.translate(ex.x+ex.w/2,ex.y+ex.h/2);ctx.rotate(time*.55);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,ex.w*.25,ex.h*.36,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,ex.w*.15,ex.h*.3,.8,0,Math.PI*2);ctx.stroke();ctx.restore();for(var i=0;i<5;i++){var yy=ex.y+8+(time*35+i*14)%Math.max(1,ex.h-16);line(ex.x+8,yy,ex.x+ex.w-8,yy,c);}for(var q=0;q<7;q++){var a=time*1.5+q*Math.PI*2/7,rr=ex.w*.31;circle(ex.x+ex.w/2+Math.cos(a)*rr,ex.y+ex.h/2+Math.sin(a)*rr,1.5,c);}text(locked?'×':'➜',ex.x+ex.w/2,ex.y+ex.h/2+9,24,c);}
 
-/* ===== JOYSTICK DISCRETO DESENHADO NO CANVAS ===== */
+/* ===== JOYSTICK VISÍVEL NA ZONA PRETA INFERIOR ESQUERDA ===== */
 function drawJoystickOnCanvas(){
-  if(!touchDevice || !joystickBase) return;
-  var r = joystickBase.getBoundingClientRect();
+  if(!touchDevice) return;
   var cr = canvas.getBoundingClientRect();
   if(cr.width<=0 || cr.height<=0) return;
-  var sx = (r.left - cr.left) / cr.width * VW;
-  var sy = (r.top - cr.top) / cr.height * VH;
-  var sw = r.width / cr.width * VW;
-  var sh = r.height / cr.height * VH;
-  var cx = sx + sw/2, cy = sy + sh/2;
-  var rad = Math.min(sw, sh) * 0.32;
+
+  // Centro do joystick desenhado na zona preta abaixo do cenário, canto inferior esquerdo
+  var rad = 44; // raio confortável
+  var cx = 72;
+  var cy = VH + 62; // fica na faixa preta inferior (fora da área jogável, por baixo do astronauta)
 
   var active = joystickPointer !== null;
 
   ctx.save();
+  // Anel exterior
   ctx.beginPath();
   ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-  ctx.fillStyle = active ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.05)';
+  ctx.fillStyle = active ? 'rgba(80,180,255,0.14)' : 'rgba(80,180,255,0.08)';
   ctx.fill();
-  ctx.strokeStyle = active ? 'rgba(160,230,255,0.85)' : 'rgba(255,255,255,0.38)';
-  ctx.lineWidth = active ? 2.2 : 1.5;
+  ctx.strokeStyle = active ? 'rgba(150,230,255,0.90)' : 'rgba(130,200,255,0.55)';
+  ctx.lineWidth = active ? 2.6 : 2;
   ctx.stroke();
 
-  var cross = rad * 0.35;
-  ctx.strokeStyle = active ? 'rgba(160,230,255,0.7)' : 'rgba(255,255,255,0.25)';
-  ctx.lineWidth = 1.2;
+  // Cruz direcional discreta
+  var cross = rad * 0.32;
+  ctx.strokeStyle = active ? 'rgba(160,230,255,0.75)' : 'rgba(130,200,255,0.35)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(cx - cross, cy); ctx.lineTo(cx + cross, cy);
   ctx.moveTo(cx, cy - cross); ctx.lineTo(cx, cy + cross);
   ctx.stroke();
 
-  var tx = cx + moveAxis * rad * 0.85;
-  var thumbR = rad * 0.38;
+  // Pequenas setas ◀ ▶ nas laterais para identificar direção
+  ctx.fillStyle = active ? 'rgba(190,240,255,0.85)' : 'rgba(140,210,255,0.55)';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('◀', cx - rad + 10, cy);
+  ctx.fillText('▶', cx + rad - 10, cy);
+
+  // Thumb (bolinha que se desloca com o arrastar)
+  var tx = cx + moveAxis * rad * 0.55;
+  var thumbR = rad * 0.42;
   ctx.beginPath();
   ctx.arc(tx, cy, thumbR, 0, Math.PI * 2);
-  ctx.fillStyle = active ? 'rgba(190,245,255,0.95)' : 'rgba(255,255,255,0.72)';
+  var g = ctx.createRadialGradient(tx - thumbR*0.3, cy - thumbR*0.3, 2, tx, cy, thumbR);
+  g.addColorStop(0, active ? '#ffffff' : 'rgba(240,250,255,0.95)');
+  g.addColorStop(0.6, active ? 'rgba(160,230,255,0.95)' : 'rgba(200,230,255,0.80)');
+  g.addColorStop(1, active ? 'rgba(70,150,220,0.85)' : 'rgba(130,180,220,0.65)');
+  ctx.fillStyle = g;
+  ctx.shadowColor = active ? '#6fe0ff' : 'rgba(110,200,255,0.5)';
+  ctx.shadowBlur = active ? 16 : 8;
   ctx.fill();
+  ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
+  // Brilho interior no thumb
   ctx.beginPath();
-  ctx.arc(tx - thumbR*0.25, cy - thumbR*0.25, thumbR*0.28, 0, Math.PI*2);
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.arc(tx - thumbR*0.28, cy - thumbR*0.28, thumbR*0.26, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.fill();
 
   ctx.restore();
