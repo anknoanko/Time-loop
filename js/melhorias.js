@@ -308,10 +308,14 @@
   });
   document.body.appendChild(reiniciar);
 
-  /* Layout tátil: joystick sempre à esquerda; ações agrupadas à direita.
-     O joystick não pode ser reordenado para o grupo de botões. */
+  /* Layout tátil: joystick circular isolado à esquerda; ações no extremo direito.
+     O spacer ocupa todo o espaço livre, sem depender de margin-left num botão que pode estar oculto. */
   var barraConfigurada = null;
   var ordemConfigurada = null;
+  var separador = document.createElement('div');
+  separador.setAttribute('aria-hidden', 'true');
+  separador.style.cssText = 'flex:1 1 auto;min-width:0;height:1px;pointer-events:none;';
+
   function encaixarBotoesNaBarra() {
     var barra = document.getElementById('time-loop-touchbar');
     if (!barra) { barraConfigurada = null; ordemConfigurada = null; return false; }
@@ -321,7 +325,7 @@
     var salto = barra.querySelector('button[aria-label="jump"]');
     if (!joystick || !resetCiclo || !salto) return false;
 
-    var ordem = [joystick, apagar, reiniciar, resetCiclo, salto];
+    var ordem = [joystick, separador, apagar, reiniciar, resetCiclo, salto];
     var mudou = barra !== barraConfigurada || !ordemConfigurada;
     if (!mudou) {
       for (var q = 0; q < ordem.length; q++) {
@@ -333,7 +337,7 @@
       barra.style.flexDirection = 'row';
       barra.style.flexWrap = 'nowrap';
       barra.style.alignItems = 'center';
-      barra.style.justifyContent = 'flex-start';
+      barra.style.justifyContent = 'space-between';
       barra.style.boxSizing = 'border-box';
       barra.style.gap = '6px';
       barra.style.paddingLeft = '10px';
@@ -345,33 +349,43 @@
       ordemConfigurada = ordem.slice();
     }
 
-    /* Larguras fixas impedem que os controlos se sobreponham ou encolham. */
+    var compacto = window.innerWidth < 370;
+    var diametro = compacto ? 96 : 112;
+    var ladoBotao = compacto ? 36 : 42;
+    var espaco = compacto ? 4 : 6;
+    barra.style.gap = espaco + 'px';
+    barra.style.paddingLeft = compacto ? '6px' : '10px';
+    barra.style.paddingRight = compacto ? '6px' : '10px';
+
     joystick.style.position = 'relative';
     joystick.style.order = '0';
-    joystick.style.flex = '0 0 82px';
-    joystick.style.width = '82px';
-    joystick.style.minWidth = '82px';
-    joystick.style.maxWidth = '82px';
+    joystick.style.flex = '0 0 ' + diametro + 'px';
+    joystick.style.width = diametro + 'px';
+    joystick.style.minWidth = diametro + 'px';
+    joystick.style.maxWidth = diametro + 'px';
+    joystick.style.height = diametro + 'px';
+    joystick.style.borderRadius = '50%';
     joystick.style.margin = '0';
-    joystick.style.height = '68px';
+    separador.style.flex = '1 1 auto';
+    separador.style.minWidth = '0';
 
     [apagar, reiniciar, resetCiclo, salto].forEach(function (botao) {
       botao.style.position = 'relative';
       botao.style.order = '0';
       botao.style.display = botao === apagar ? botao.style.display : 'flex';
       botao.style.boxSizing = 'border-box';
-      botao.style.flex = '0 0 44px';
-      botao.style.width = '44px';
-      botao.style.minWidth = '44px';
-      botao.style.maxWidth = '44px';
-      botao.style.height = '48px';
+      botao.style.flex = '0 0 ' + ladoBotao + 'px';
+      botao.style.width = ladoBotao + 'px';
+      botao.style.minWidth = ladoBotao + 'px';
+      botao.style.maxWidth = ladoBotao + 'px';
+      botao.style.height = compacto ? '44px' : '50px';
       botao.style.padding = '2px';
-      botao.style.marginTop = '0';
-      botao.style.marginBottom = '0';
-      botao.style.borderRadius = '13px';
+      botao.style.margin = '0';
+      botao.style.borderRadius = '14px';
       botao.style.touchAction = 'none';
     });
-    apagar.style.marginLeft = 'auto';
+    // O grupo de ações permanece à direita mesmo quando o botão apagar está oculto.
+    reiniciar.style.marginLeft = '0';
     return true;
   }
 
