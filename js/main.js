@@ -53,8 +53,9 @@ function resize(){
   if(touchBar){
     touchBar.style.height=(full?'72px':'96px');
     touchBar.style.padding=full?'4px 10px calc(4px + env(safe-area-inset-bottom))':'8px 16px calc(8px + env(safe-area-inset-bottom))';
-    touchBar.style.gap=full?'7px':'12px';
-    touchButtons.forEach(function(b){var wide=b.dataset.wide==='1';b.style.height=full?'50px':'68px';b.style.minWidth=wide?(full?'58px':'76px'):'0';b.style.maxWidth=wide?'none':(full?'92px':'112px');b.style.borderRadius=full?'13px':'18px';b.style.fontSize=full?'21px':'27px';});
+    touchBar.style.gap=full?'5px':'8px';
+    touchButtons.forEach(function(b){var wide=b.dataset.wide==='1';b.style.height=full?'50px':'68px';b.style.minWidth=wide?(full?'46px':'48px'):'0';b.style.maxWidth=wide?'none':(full?'92px':'112px');b.style.borderRadius=full?'13px':'18px';b.style.fontSize=full?'21px':'27px';});
+    if(joystickBase){joystickBase.style.width=full?'70px':'82px';joystickBase.style.height=full?'50px':'68px';}
   }
 }
 window.addEventListener('resize',resize);
@@ -92,6 +93,7 @@ var state='menu',levelIdx=0,game=null,acc=0,last=0,time=0;
 var flash=0,flashCol='#fff',ring=null,shake=0;
 var particles=[],ambient=[],stars=[],debris=[],menuItems=[],errorMessage='';
 var held={left:false,right:false,jump:false},jumpEdge=false,ptrBtn={};
+var moveAxis=0,joystickPointer=null,joystickBase=null,joystickThumb=null;
 /* Mantém o salto tátil ativo alguns ticks após levantar o dedo,
    para evitar saltos curtos causados por toques rápidos no telemóvel. */
 var touchJumpGrace=0;
@@ -126,6 +128,55 @@ function makeTouchBar(){
     e.preventDefault();
     e.stopPropagation();
   },true);
+
+  // Joystick analógico horizontal: a zona de jogo fica livre e o salto permanece independente.
+  joystickBase=document.createElement('div');
+  joystickBase.setAttribute('role','group');
+  joystickBase.setAttribute('aria-label','Joystick de movimento');
+  joystickBase.style.cssText=
+    'position:relative;order:-1;flex:0 0 82px;width:82px;height:68px;box-sizing:border-box;' +
+    'border:2px solid rgba(111,226,244,.85);border-radius:22px;' +
+    'background:radial-gradient(ellipse at 50% 45%,rgba(69,130,165,.52),rgba(13,28,53,.96));' +
+    'box-shadow:inset 0 0 12px rgba(72,222,255,.2),0 3px 0 #090f20;' +
+    'touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;';
+  var joystickTrack=document.createElement('div');
+  joystickTrack.style.cssText='position:absolute;left:7px;right:7px;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:rgba(117,226,244,.25);';
+  joystickThumb=document.createElement('div');
+  joystickThumb.style.cssText=
+    'position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;' +
+    'border:2px solid #c7ffff;border-radius:50%;box-sizing:border-box;' +
+    'background:radial-gradient(circle at 35% 28%,#eaffff,#55cbdc 48%,#23517c 100%);' +
+    'box-shadow:0 0 12px rgba(75,231,255,.75),inset 0 2px 4px rgba(255,255,255,.55);' +
+    'pointer-events:none;transform:translateX(0px);';
+  joystickBase.appendChild(joystickTrack);
+  joystickBase.appendChild(joystickThumb);
+  function setJoystickFromPointer(e){
+    if(!joystickBase)return;
+    var r=joystickBase.getBoundingClientRect();
+    var max=Math.max(12,r.width/2-joystickThumb.offsetWidth/2-5);
+    var dx=Math.max(-max,Math.min(max,e.clientX-(r.left+r.width/2)));
+    var raw=dx/max;
+    moveAxis=Math.abs(raw)<0.10?0:(raw>0?(raw-0.10)/0.90:(raw+0.10)/0.90);
+    moveAxis=Math.max(-1,Math.min(1,moveAxis));
+    joystickThumb.style.transform='translateX('+dx+'px)';
+  }
+  function resetJoystick(){moveAxis=0;joystickPointer=null;if(joystickThumb)joystickThumb.style.transform='translateX(0px)';}
+  joystickBase.addEventListener('pointerdown',function(e){
+    e.preventDefault();e.stopPropagation();
+    if(joystickPointer!==null)return;
+    joystickPointer=e.pointerId;
+    try{joystickBase.setPointerCapture(e.pointerId);}catch(err){}
+    setJoystickFromPointer(e);
+  });
+  joystickBase.addEventListener('pointermove',function(e){
+    if(e.pointerId!==joystickPointer)return;
+    e.preventDefault();e.stopPropagation();setJoystickFromPointer(e);
+  });
+  function joystickEnd(e){if(e.pointerId!==joystickPointer)return;e.preventDefault();e.stopPropagation();resetJoystick();}
+  joystickBase.addEventListener('pointerup',joystickEnd);
+  joystickBase.addEventListener('pointercancel',joystickEnd);
+  joystickBase.addEventListener('lostpointercapture',joystickEnd);
+  touchBar.appendChild(joystickBase);
 
   function add(label,control,wide){
     var b=document.createElement('button');
@@ -193,8 +244,6 @@ function makeTouchBar(){
     touchBar.appendChild(b);
   }
 
-  add('◀','left',false);
-  add('▶','right',false);
   add('↻','rst',true);
   add('↑','jump',false);
 
@@ -221,7 +270,7 @@ document.addEventListener('selectstart',function(e){
 },true);
 
 function hit(b,p){return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;}
-function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;touchJumpGrace=0;}
+function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;touchJumpGrace=0;moveAxis=0;joystickPointer=null;if(joystickThumb)joystickThumb.style.transform='translateX(0px)';}
 window.addEventListener('blur',releaseAll);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
 function sfx(n){if(window.AudioSys&&save.opts.sound){try{AudioSys.sfx(n);}catch(e){}}}
@@ -771,7 +820,10 @@ function frame(now){
   if(state==='play'&&game){
     acc+=dt;
     while(acc>=Core.TICK){
-      acc-=Core.TICK;var input={left:held.left,right:held.right,jumpHeld:held.jump||touchJumpGrace>0,jumpPressed:jumpEdge};jumpEdge=false;
+      acc-=Core.TICK;
+      var keyboardAxis=(held.right?1:0)-(held.left?1:0);
+      var axis=Math.max(-1,Math.min(1,moveAxis+keyboardAxis));
+      var input={left:held.left,right:held.right,axis:axis,jumpHeld:held.jump||touchJumpGrace>0,jumpPressed:jumpEdge};jumpEdge=false;
       if(!held.jump&&touchJumpGrace>0)touchJumpGrace--;
       var ev=Core.stepGame(game,input)||{};
       if(ev.keyGot){sfx('key');burst(game.player.x+10,game.player.y+10,'#ffe27a',25,3);}
