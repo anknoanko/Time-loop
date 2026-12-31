@@ -90,7 +90,7 @@ function init() {
     /* Pequeno enxame de estrelas brilhantes e aglomerados, para escala astronómica. */
     for(var cl=0;cl<7;cl++){var cx=55+cl*137,cy=42+(cl*71)%420;radial(x,cx,cy,34,'rgba(130,167,255,.09)','rgba(130,167,255,0)');for(var cs=0;cs<18;cs++){var aa=cs*2.399,rr=5+(cs%6)*4;x.fillStyle='rgba(230,239,255,'+(.18+(cs%5)*.1)+')';x.fillRect(cx+Math.cos(aa)*rr,cy+Math.sin(aa)*rr,cs%7===0?2:1,cs%7===0?2:1);}}
   });
-  /* FUNDO NOVO: imagem cinematográfica externa em js/fundo.jpg.
+  /* FUNDO NOVO: imagem cinematográfica externa em js/fundo.png.
      A textura procedural anterior fica como fallback caso a imagem não carregue. */
   scene.background=new T.Color(0x050817);
   var bgPlane=new T.Mesh(
@@ -102,14 +102,14 @@ function init() {
   bgPlane.frustumCulled=false;
   scene.add(bgPlane);
   var bgTextureLoader=new T.TextureLoader();
-  bgTextureLoader.load('js/fundo.jpg',function(texture){
+  bgTextureLoader.load('js/fundo.png',function(texture){
     if(T.SRGBColorSpace)texture.colorSpace=T.SRGBColorSpace;
     texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
     var oldMap=bgPlane.material.map;
     bgPlane.material.map=texture;
     bgPlane.material.needsUpdate=true;
     if(oldMap && oldMap!==texture)oldMap.dispose();
-  },undefined,function(error){console.warn('TIME LOOP: js/fundo.jpg não carregou; a usar fundo procedural.',error);});
+  },undefined,function(error){console.warn('TIME LOOP: js/fundo.png não carregou; a usar fundo procedural.',error);});
   /* As camadas procedurais antigas ficam desligadas: a nova imagem já contém
      nebulosa, asteroides, planeta e estação. O movimento subtil é aplicado à imagem. */
   var parallax=new T.Group();parallax.visible=false;scene.add(parallax);
