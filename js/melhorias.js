@@ -308,8 +308,8 @@
   });
   document.body.appendChild(reiniciar);
 
-  /* Layout tátil: joystick circular isolado à esquerda; ações no extremo direito.
-     O spacer ocupa todo o espaço livre, sem depender de margin-left num botão que pode estar oculto. */
+  /* Layout tátil estável: joystick fixo à esquerda; ações agrupadas à direita.
+     Um único bloco controla os estilos. Não há ciclos que reescrevam a posição do joystick. */
   var barraConfigurada = null;
   var ordemConfigurada = null;
   var separador = document.createElement('div');
@@ -318,7 +318,7 @@
 
   function encaixarBotoesNaBarra() {
     var barra = document.getElementById('time-loop-touchbar');
-    if (!barra) { barraConfigurada = null; ordemConfigurada = null; return false; }
+    if (!barra) return false;
 
     var joystick = barra.querySelector('[aria-label="Joystick de movimento"]');
     var resetCiclo = barra.querySelector('button[aria-label="rst"]');
@@ -333,15 +333,6 @@
       }
     }
     if (mudou) {
-      barra.style.display = 'flex';
-      barra.style.flexDirection = 'row';
-      barra.style.flexWrap = 'nowrap';
-      barra.style.alignItems = 'center';
-      barra.style.justifyContent = 'space-between';
-      barra.style.boxSizing = 'border-box';
-      barra.style.gap = '6px';
-      barra.style.paddingLeft = '10px';
-      barra.style.paddingRight = '10px';
       ordem.forEach(function (el, i) {
         if (barra.children[i] !== el) barra.insertBefore(el, barra.children[i] || null);
       });
@@ -350,63 +341,154 @@
     }
 
     var compacto = window.innerWidth < 370;
-    var diametro = compacto ? 96 : 112;
-    var ladoBotao = compacto ? 36 : 42;
-    var espaco = compacto ? 4 : 6;
-    barra.style.gap = espaco + 'px';
-    barra.style.paddingLeft = compacto ? '6px' : '10px';
-    barra.style.paddingRight = compacto ? '6px' : '10px';
+    var ladoBotao = compacto ? 44 : 50;
+    var espaco = compacto ? 4 : 7;
 
-    joystick.style.position = 'relative';
-    joystick.style.order = '0';
-    joystick.style.flex = '0 0 ' + diametro + 'px';
-    joystick.style.width = diametro + 'px';
-    joystick.style.minWidth = diametro + 'px';
-    joystick.style.maxWidth = diametro + 'px';
-    joystick.style.height = diametro + 'px';
-    joystick.style.borderRadius = '50%';
+    barra.style.position = 'fixed';
+    barra.style.left = '0';
+    barra.style.right = '0';
+    barra.style.top = 'auto';
+    barra.style.bottom = '0';
+    barra.style.height = 'auto';
+    barra.style.display = 'flex';
+    barra.style.flexDirection = 'row';
+    barra.style.flexWrap = 'nowrap';
+    barra.style.alignItems = 'flex-end';
+    barra.style.justifyContent = 'flex-end';
+    barra.style.boxSizing = 'border-box';
+    barra.style.gap = espaco + 'px';
+    barra.style.padding = '0 10px calc(12px + env(safe-area-inset-bottom)) 10px';
+    barra.style.background = 'transparent';
+    barra.style.backgroundImage = 'none';
+    barra.style.borderTop = 'none';
+    barra.style.boxShadow = 'none';
+    barra.style.zIndex = '9999';
+    barra.style.pointerEvents = 'none';
+    barra.style.touchAction = 'none';
+    barra.style.userSelect = 'none';
+    barra.style.webkitUserSelect = 'none';
+
+    /* O joystick fica fora do fluxo flex: a sua caixa de toque não muda de posição. */
+    joystick.style.position = 'fixed';
+    joystick.style.left = '18px';
+    joystick.style.right = 'auto';
+    joystick.style.top = 'auto';
+    joystick.style.bottom = 'calc(18px + env(safe-area-inset-bottom))';
+    joystick.style.width = '120px';
+    joystick.style.height = '120px';
+    joystick.style.minWidth = '120px';
+    joystick.style.maxWidth = '120px';
+    joystick.style.flex = '0 0 120px';
     joystick.style.margin = '0';
+    joystick.style.borderRadius = '50%';
+    joystick.style.touchAction = 'none';
+    joystick.style.pointerEvents = 'auto';
+    joystick.style.zIndex = '10000';
+    joystick.style.willChange = 'transform';
+
+    var kids = joystick.querySelectorAll('*');
+    for (var k = 0; k < kids.length; k++) {
+      kids[k].style.touchAction = 'none';
+      kids[k].style.pointerEvents = 'none';
+    }
+    var thumb = joystick.children[1];
+    if (thumb) thumb.style.willChange = 'transform';
+
     separador.style.flex = '1 1 auto';
     separador.style.minWidth = '0';
+    separador.style.pointerEvents = 'none';
 
     [apagar, reiniciar, resetCiclo, salto].forEach(function (botao) {
       botao.style.position = 'relative';
+      botao.style.left = 'auto';
+      botao.style.right = 'auto';
+      botao.style.top = 'auto';
+      botao.style.bottom = 'auto';
       botao.style.order = '0';
-      botao.style.display = botao === apagar ? botao.style.display : 'flex';
       botao.style.boxSizing = 'border-box';
       botao.style.flex = '0 0 ' + ladoBotao + 'px';
       botao.style.width = ladoBotao + 'px';
       botao.style.minWidth = ladoBotao + 'px';
       botao.style.maxWidth = ladoBotao + 'px';
-      botao.style.height = compacto ? '44px' : '50px';
+      botao.style.height = (compacto ? 44 : 50) + 'px';
       botao.style.padding = '2px';
       botao.style.margin = '0';
       botao.style.borderRadius = '14px';
       botao.style.touchAction = 'none';
+      botao.style.pointerEvents = 'auto';
+      botao.style.zIndex = '10000';
+      botao.style.background = 'rgba(10,28,58,0.72)';
+      botao.style.color = '#fff2df';
+      botao.style.boxShadow = '0 0 14px rgba(80,200,220,0.28), inset 0 1px 4px rgba(255,255,255,.18)';
+      botao.style.backdropFilter = 'blur(4px)';
+      botao.style.webkitBackdropFilter = 'blur(4px)';
     });
-    // O grupo de ações permanece à direita mesmo quando o botão apagar está oculto.
-    reiniciar.style.marginLeft = '0';
     return true;
   }
+
+  /* main.js cria a barra de forma dinâmica; observar a inserção evita polling contínuo. */
+  function configurarQuandoDisponivel() {
+    if (encaixarBotoesNaBarra()) return;
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    var observer = new MutationObserver(function () {
+      if (encaixarBotoesNaBarra()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+  configurarQuandoDisponivel();
+  window.addEventListener('resize', encaixarBotoesNaBarra, { passive: true });
+  window.addEventListener('orientationchange', encaixarBotoesNaBarra, { passive: true });
+  window.addEventListener('tl-room-restarted', encaixarBotoesNaBarra);
 
   var cv = document.createElement('canvas'), x = cv.getContext('2d');
   if (!x) return;
   cv.width = 960; cv.height = 544;
-  cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2;pointer-events:none';
+  cv.style.cssText = 'position:fixed;left:0;top:0;width:960px;height:544px;z-index:2;pointer-events:none';
   document.body.appendChild(cv);
+  var baseCanvas = document.getElementById('game');
+  var lastOverlayRect = '';
+  function sincronizarOverlay() {
+    if (!baseCanvas) return;
+    var rect = baseCanvas.getBoundingClientRect();
+    var key = [rect.left, rect.top, rect.width, rect.height].join('|');
+    if (key === lastOverlayRect) return;
+    lastOverlayRect = key;
+    cv.style.left = rect.left + 'px';
+    cv.style.top = rect.top + 'px';
+    cv.style.width = rect.width + 'px';
+    cv.style.height = rect.height + 'px';
+  }
+  sincronizarOverlay();
+  window.addEventListener('resize', sincronizarOverlay, { passive: true });
+  window.addEventListener('orientationchange', sincronizarOverlay, { passive: true });
+  if (typeof ResizeObserver !== 'undefined' && baseCanvas) {
+    var overlayResizeObserver = new ResizeObserver(sincronizarOverlay);
+    overlayResizeObserver.observe(baseCanvas);
+  }
   var cores = ['#8fffea', '#ffd66b', '#ff8ad8', '#9db4ff'];
+  var overlayWasActive = false;
   function desenhar() {
     requestAnimationFrame(desenhar);
-    encaixarBotoesNaBarra();
+    var ativo = !!(jogo && baseCanvas && !jogo.won);
+    var mostrarApagar = !!(ativo && jogo.ghosts && jogo.ghosts.length);
+    var displayApagar = mostrarApagar ? 'flex' : 'none';
+    var displayReiniciar = ativo ? 'flex' : 'none';
+    if (apagar.style.display !== displayApagar) apagar.style.display = displayApagar;
+    if (reiniciar.style.display !== displayReiniciar) reiniciar.style.display = displayReiniciar;
+    if (!ativo) {
+      if (overlayWasActive) {
+        x.clearRect(0, 0, 960, 544);
+        cv.style.display = 'none';
+        overlayWasActive = false;
+      }
+      return;
+    }
+    if (!lastOverlayRect) sincronizarOverlay();
+    if (!overlayWasActive) {
+      cv.style.display = 'block';
+      overlayWasActive = true;
+    }
     x.clearRect(0, 0, 960, 544);
-    var base = document.getElementById('game');
-    var ativo = !!(jogo && base && !jogo.won);
-    apagar.style.display = ativo && jogo.ghosts && jogo.ghosts.length ? 'flex' : 'none';
-    reiniciar.style.display = ativo ? 'flex' : 'none';
-    if (!ativo) return;
-    var rect = base.getBoundingClientRect();
-    cv.style.left = rect.left + 'px'; cv.style.top = rect.top + 'px';
-    cv.style.width = rect.width + 'px'; cv.style.height = rect.height + 'px';
 
     caminhos.forEach(function (c, i) {
       if (!c.length) return;
@@ -444,142 +526,4 @@
     }
   }
   desenhar();
-})();
-/* ===== FIX TOUCH JOYSTICK (TIME LOOP) =====
-   Garante que o joystick e a barra recebem os toques no telemóvel,
-   mesmo depois de o melhorias.js reescrever os estilos. */
-(function () {
-  'use strict';
-  if (typeof document === 'undefined') return;
-
-  function fixTouch() {
-    var barra = document.getElementById('time-loop-touchbar');
-    var j = document.querySelector('[aria-label="Joystick de movimento"]');
-    if (!barra || !j) return;
-
-    // A barra e o joystick nunca podem fazer scroll da página.
-    barra.style.touchAction = 'none';
-    barra.style.pointerEvents = 'auto';
-    barra.style.userSelect = 'none';
-    j.style.touchAction = 'none';
-    j.style.pointerEvents = 'auto';
-    j.style.zIndex = '50';
-    j.style.position = 'relative';
-
-    // Os filhos (track/thumb) não podem intercetar o toque.
-    var kids = j.querySelectorAll('*');
-    for (var i = 0; i < kids.length; i++) {
-      kids[i].style.touchAction = 'none';
-      kids[i].style.pointerEvents = 'none';
-    }
-
-    // Os botões da barra também precisam de receber toques.
-    var btns = barra.querySelectorAll('button');
-    for (var b = 0; b < btns.length; b++) {
-      btns[b].style.touchAction = 'none';
-      btns[b].style.pointerEvents = 'auto';
-    }
-  }
-
-  // Aplica agora e sempre que o layout mudar.
-  fixTouch();
-  setInterval(fixTouch, 400);
-  window.addEventListener('resize', fixTouch);
-  window.addEventListener('orientationchange', fixTouch);
-  window.addEventListener('tl-room-restarted', fixTouch);
-})();
-/* ===== VISUAL LIMPO: JOYSTICK TRANSPARENTE SOBRE O JOGO ===== */
-(function () {
-  'use strict';
-  if (typeof document === 'undefined') return;
-
-  function estilizarTouchbar() {
-    var barra = document.getElementById('time-loop-touchbar');
-    if (!barra) return;
-
-    // Barra transparente, flutuante e sem fundo preto
-    barra.style.background = 'transparent';
-    barra.style.borderTop = 'none';
-    barra.style.boxShadow = 'none';
-    barra.style.backgroundImage = 'none';
-    barra.style.height = 'auto';
-    barra.style.padding = '0 14px calc(14px + env(safe-area-inset-bottom)) 14px';
-    barra.style.bottom = '0';
-    barra.style.top = 'auto';
-    barra.style.position = 'fixed';
-    barra.style.left = '0';
-    barra.style.right = '0';
-    barra.style.zIndex = '9999';
-    barra.style.pointerEvents = 'none'; // só os controlos recebem toques
-    barra.style.justifyContent = 'space-between';
-    barra.style.alignItems = 'flex-end';
-
-    var joystick = barra.querySelector('[aria-label="Joystick de movimento"]');
-    if (joystick) {
-      // Joystick translúcido por cima do jogo
-      joystick.style.position = 'fixed';
-      joystick.style.left = '18px';
-      joystick.style.bottom = 'calc(18px + env(safe-area-inset-bottom))';
-      joystick.style.width = '120px';
-      joystick.style.height = '120px';
-      joystick.style.minWidth = '120px';
-      joystick.style.maxWidth = '120px';
-      joystick.style.flex = '0 0 auto';
-      joystick.style.borderRadius = '50%';
-      joystick.style.background = 'radial-gradient(circle at 42% 35%, rgba(255,255,255,0.28), rgba(255,255,255,0.08) 62%, rgba(9,20,39,0.35))';
-      joystick.style.border = '2px solid rgba(255,255,255,0.72)';
-      joystick.style.boxShadow = '0 0 18px rgba(80,180,255,0.35), inset 0 0 12px rgba(255,255,255,0.14)';
-      joystick.style.backdropFilter = 'blur(3px)';
-      joystick.style.webkitBackdropFilter = 'blur(3px)';
-      joystick.style.touchAction = 'none';
-      joystick.style.pointerEvents = 'auto';
-      joystick.style.zIndex = '10000';
-
-      var kids = joystick.querySelectorAll('*');
-      for (var i = 0; i < kids.length; i++) {
-        kids[i].style.touchAction = 'none';
-        kids[i].style.pointerEvents = 'none';
-      }
-      var thumb = joystick.children[1];
-      if (thumb) {
-        thumb.style.background = 'radial-gradient(circle at 35% 28%, rgba(255,255,255,0.95), rgba(220,231,238,0.75) 55%, rgba(130,150,168,0.65) 100%)';
-        thumb.style.border = '2px solid rgba(255,255,255,0.9)';
-        thumb.style.boxShadow = '0 2px 10px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.75)';
-      }
-    }
-
-    // Botões da barra: transparentes e flutuantes à direita
-    var btns = barra.querySelectorAll('button');
-    for (var b = 0; b < btns.length; b++) {
-      var bt = btns[b];
-      if (bt === joystick) continue;
-      bt.style.position = 'relative';
-      bt.style.pointerEvents = 'auto';
-      bt.style.background = 'rgba(10,28,58,0.55)';
-      bt.style.border = '2px solid rgba(140,235,209,0.85)';
-      bt.style.color = '#fff2df';
-      bt.style.boxShadow = '0 0 16px rgba(80,200,220,0.35), inset 0 1px 4px rgba(255,255,255,0.18)';
-      bt.style.backdropFilter = 'blur(4px)';
-      bt.style.webkitBackdropFilter = 'blur(4px)';
-      bt.style.height = '54px';
-      bt.style.minWidth = '54px';
-      bt.style.width = '54px';
-      bt.style.flex = '0 0 54px';
-      bt.style.borderRadius = '16px';
-      bt.style.fontSize = '22px';
-    }
-
-    // O separador (espaçador) continua a empurrar os botões para a direita
-    var spacer = barra.querySelector('div[aria-hidden="true"]');
-    if (spacer) {
-      spacer.style.flex = '1 1 auto';
-      spacer.style.minWidth = '0';
-      spacer.style.pointerEvents = 'none';
-    }
-  }
-
-  estilizarTouchbar();
-  setInterval(estilizarTouchbar, 500);
-  window.addEventListener('resize', estilizarTouchbar);
-  window.addEventListener('orientationchange', estilizarTouchbar);
 })();
