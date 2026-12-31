@@ -53,6 +53,10 @@
     document.body.appendChild(s);
   }
   var trocas = [
+    /* saída um pouco mais acima e astronauta com brilho */
+    ['var e=L.exit,ex=e.x+e.w/2,ey=e.y+e.h/2,', 'var e=L.exit,ex=e.x+e.w/2,ey=e.y+e.h/2-14,'],
+    ['var aura=halo(g,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);', 'var aura=halo(g,0,H,ghost?64:58,ghost?0x38dfff:0x8fdcff,ghost?.42:.34);'],
+    ["u.aura.material.opacity=u.ghost?.28+.12*Math.sin(t*6):.08+", "u.aura.material.opacity=u.ghost?.28+.12*Math.sin(t*6):.3+"],
     /* fundo realista (imagem) */
     ['scene.background=bg;', 'scene.background=bg;new T.TextureLoader().load("js/fundo.jpg",function(t){if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;renderer.toneMapping===T.ACESFilmicToneMapping&&(renderer.toneMappingExposure=1.12);scene.background=t;});'],
     /* fundo limpo: sem anéis, torres, riscos nem partículas */
@@ -64,8 +68,8 @@
     ['c<L.grid[r].length;c++)if(L.grid[r][c]===1){', 'c<L.grid[r].length;c++)if(L.grid[r][c]===99){'],
     ['L.oneways.forEach(function(o){', 'window.TL_asteroides(T,L,group);L.oneways.forEach(function(o){'],
     /* astronauta à escala do jogo, com os pés no chão */
-    ['g.scale.set(1.76,1.68,1.68);', 'g.scale.set(1.1,1.05,1.05);'],
-    ['var footOffset=43.5-(e.h/2);', 'var footOffset=27-(e.h/2);'],
+    ['g.scale.set(1.76,1.68,1.68);', 'g.scale.set(1.25,1.19,1.19);'],
+    ['var footOffset=43.5-(e.h/2);', 'var footOffset=31-(e.h/2);'],
     /* mochila sempre nas costas */
     ['if(u.packRoot)u.packRoot.position.set(0,-2.8,vx<-.1?15.8:-15.8);', 'if(u.packRoot)u.packRoot.position.set(0,-2.8,-11);'],
     /* menos edifícios: mais espaço sideral */
