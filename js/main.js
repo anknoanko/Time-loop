@@ -111,6 +111,7 @@ var flash=0,flashCol='#fff',ring=null,shake=0;
 var particles=[],ambient=[],stars=[],debris=[],menuItems=[],errorMessage='';
 var held={left:false,right:false,jump:false},jumpEdge=false,ptrBtn={};
 var moveAxis=0,joystickPointer=null,joystickBase=null,joystickThumb=null;
+var JOYSTICK_DEADZONE=0.08;
 var touchJumpGrace=0;
 var stats={loops:0};
 var tutorialTip='',tutorialTipTime=0,tutorialTipKind='info';
@@ -162,9 +163,10 @@ function makeTouchBar(){
     var len=Math.hypot(dx,dy);
     if(len>max){dx=dx/len*max;dy=dy/len*max;}
     var raw=dx/max;
-    moveAxis=Math.abs(raw)<0.15?0:(raw>0?(raw-0.15)/0.85:(raw+0.15)/0.85);
+    var magnitude=Math.abs(raw);
+    moveAxis=magnitude<=JOYSTICK_DEADZONE?0:(raw>0?(magnitude-JOYSTICK_DEADZONE)/(1-JOYSTICK_DEADZONE):-(magnitude-JOYSTICK_DEADZONE)/(1-JOYSTICK_DEADZONE));
     moveAxis=Math.max(-1,Math.min(1,moveAxis));
-    joystickThumb.style.transform='translate('+dx+'px,'+dy+'px)';
+    joystickThumb.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
   }
   function resetJoystick(){moveAxis=0;joystickPointer=null;if(joystickThumb)joystickThumb.style.transform='translate(0px,0px)';}
 
@@ -177,8 +179,10 @@ function makeTouchBar(){
   });
   joystickBase.addEventListener('pointermove',function(e){
     if(e.pointerId!==joystickPointer)return;
-    e.preventDefault();e.stopPropagation();setJoystickFromPointer(e);
-  });
+    e.preventDefault();e.stopPropagation();
+    var samples=(typeof e.getCoalescedEvents==='function')?e.getCoalescedEvents():null;
+    setJoystickFromPointer(samples&&samples.length?samples[samples.length-1]:e);
+  },{passive:false});
   function joystickEnd(e){if(e.pointerId!==joystickPointer)return;e.preventDefault();e.stopPropagation();resetJoystick();}
   joystickBase.addEventListener('pointerup',joystickEnd);
   joystickBase.addEventListener('pointercancel',joystickEnd);
@@ -253,7 +257,7 @@ document.addEventListener('selectstart',function(e){
 },true);
 
 function hit(b,p){return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;}
-function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;touchJumpGrace=0;moveAxis=0;joystickPointer=null;if(joystickThumb)joystickThumb.style.transform='translateX(0px)';}
+function releaseAll(){ptrBtn={};held.left=held.right=held.jump=false;jumpEdge=false;touchJumpGrace=0;moveAxis=0;joystickPointer=null;if(joystickThumb)joystickThumb.style.transform='translate3d(0,0,0)';}
 window.addEventListener('blur',releaseAll);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
 function sfx(n){if(window.AudioSys&&save.opts.sound){try{AudioSys.sfx(n);}catch(e){}}}
