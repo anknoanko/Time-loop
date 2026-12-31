@@ -488,3 +488,98 @@
   window.addEventListener('orientationchange', fixTouch);
   window.addEventListener('tl-room-restarted', fixTouch);
 })();
+/* ===== VISUAL LIMPO: JOYSTICK TRANSPARENTE SOBRE O JOGO ===== */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+
+  function estilizarTouchbar() {
+    var barra = document.getElementById('time-loop-touchbar');
+    if (!barra) return;
+
+    // Barra transparente, flutuante e sem fundo preto
+    barra.style.background = 'transparent';
+    barra.style.borderTop = 'none';
+    barra.style.boxShadow = 'none';
+    barra.style.backgroundImage = 'none';
+    barra.style.height = 'auto';
+    barra.style.padding = '0 14px calc(14px + env(safe-area-inset-bottom)) 14px';
+    barra.style.bottom = '0';
+    barra.style.top = 'auto';
+    barra.style.position = 'fixed';
+    barra.style.left = '0';
+    barra.style.right = '0';
+    barra.style.zIndex = '9999';
+    barra.style.pointerEvents = 'none'; // só os controlos recebem toques
+    barra.style.justifyContent = 'space-between';
+    barra.style.alignItems = 'flex-end';
+
+    var joystick = barra.querySelector('[aria-label="Joystick de movimento"]');
+    if (joystick) {
+      // Joystick translúcido por cima do jogo
+      joystick.style.position = 'fixed';
+      joystick.style.left = '18px';
+      joystick.style.bottom = 'calc(18px + env(safe-area-inset-bottom))';
+      joystick.style.width = '120px';
+      joystick.style.height = '120px';
+      joystick.style.minWidth = '120px';
+      joystick.style.maxWidth = '120px';
+      joystick.style.flex = '0 0 auto';
+      joystick.style.borderRadius = '50%';
+      joystick.style.background = 'radial-gradient(circle at 42% 35%, rgba(255,255,255,0.28), rgba(255,255,255,0.08) 62%, rgba(9,20,39,0.35))';
+      joystick.style.border = '2px solid rgba(255,255,255,0.72)';
+      joystick.style.boxShadow = '0 0 18px rgba(80,180,255,0.35), inset 0 0 12px rgba(255,255,255,0.14)';
+      joystick.style.backdropFilter = 'blur(3px)';
+      joystick.style.webkitBackdropFilter = 'blur(3px)';
+      joystick.style.touchAction = 'none';
+      joystick.style.pointerEvents = 'auto';
+      joystick.style.zIndex = '10000';
+
+      var kids = joystick.querySelectorAll('*');
+      for (var i = 0; i < kids.length; i++) {
+        kids[i].style.touchAction = 'none';
+        kids[i].style.pointerEvents = 'none';
+      }
+      var thumb = joystick.children[1];
+      if (thumb) {
+        thumb.style.background = 'radial-gradient(circle at 35% 28%, rgba(255,255,255,0.95), rgba(220,231,238,0.75) 55%, rgba(130,150,168,0.65) 100%)';
+        thumb.style.border = '2px solid rgba(255,255,255,0.9)';
+        thumb.style.boxShadow = '0 2px 10px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.75)';
+      }
+    }
+
+    // Botões da barra: transparentes e flutuantes à direita
+    var btns = barra.querySelectorAll('button');
+    for (var b = 0; b < btns.length; b++) {
+      var bt = btns[b];
+      if (bt === joystick) continue;
+      bt.style.position = 'relative';
+      bt.style.pointerEvents = 'auto';
+      bt.style.background = 'rgba(10,28,58,0.55)';
+      bt.style.border = '2px solid rgba(140,235,209,0.85)';
+      bt.style.color = '#fff2df';
+      bt.style.boxShadow = '0 0 16px rgba(80,200,220,0.35), inset 0 1px 4px rgba(255,255,255,0.18)';
+      bt.style.backdropFilter = 'blur(4px)';
+      bt.style.webkitBackdropFilter = 'blur(4px)';
+      bt.style.height = '54px';
+      bt.style.minWidth = '54px';
+      bt.style.width = '54px';
+      bt.style.flex = '0 0 54px';
+      bt.style.borderRadius = '16px';
+      bt.style.fontSize = '22px';
+    }
+
+    // O separador (espaçador) continua a empurrar os botões para a direita
+    var spacer = barra.querySelector('div[aria-hidden="true"]');
+    if (spacer) {
+      spacer.style.flex = '1 1 auto';
+      spacer.style.minWidth = '0';
+      spacer.style.pointerEvents = 'none';
+    }
+  }
+
+  estilizarTouchbar();
+  setInterval(estilizarTouchbar, 500);
+  window.addEventListener('resize', estilizarTouchbar);
+  window.addEventListener('orientationchange', estilizarTouchbar);
+})();
