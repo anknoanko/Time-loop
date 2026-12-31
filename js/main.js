@@ -27,7 +27,7 @@ canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transpare
 function resize(){
   // Um único letterbox para o Canvas 2D e o renderer 3D.
   // A área útil reserva espaço para a barra tátil e mantém sempre 960x544.
-  var full=isFullScreen(), barH=(touchDevice?(full?72:96):0);
+  var full=isFullScreen(), barH=(touchDevice?(full?140:140):0);
   var screenW=Math.max(1,window.innerWidth);
   var screenH=Math.max(180,window.innerHeight-barH);
   var scale=Math.min(screenW/VW,screenH/VH);
@@ -51,11 +51,21 @@ function resize(){
     TL3D.resize(offsetX,offsetY,cssW,cssH);
   }
   if(touchBar){
-    touchBar.style.height=(full?'72px':'96px');
-    touchBar.style.padding=full?'4px 10px calc(4px + env(safe-area-inset-bottom))':'8px 16px calc(8px + env(safe-area-inset-bottom))';
-    touchBar.style.gap=full?'5px':'8px';
-    touchButtons.forEach(function(b){var wide=b.dataset.wide==='1';b.style.height=full?'50px':'68px';b.style.minWidth=wide?(full?'46px':'48px'):'0';b.style.maxWidth=wide?'none':(full?'92px':'112px');b.style.borderRadius=full?'13px':'18px';b.style.fontSize=full?'21px':'27px';});
-    if(joystickBase){joystickBase.style.width=full?'70px':'82px';joystickBase.style.height=full?'50px':'68px';}
+    // Reserva a mesma altura da barra em retrato, paisagem e ecrã inteiro.
+    // Não redimensionar o joystick aqui: o renderer e melhorias.js partilham o mesmo controlo.
+    touchBar.style.height='140px';
+    touchBar.style.padding='8px 10px calc(8px + env(safe-area-inset-bottom))';
+    touchBar.style.gap='6px';
+    touchButtons.forEach(function(b){
+      b.style.height='50px';
+      b.style.minWidth='42px';
+      b.style.width='42px';
+      b.style.maxWidth='42px';
+      b.style.flex='0 0 42px';
+      b.style.borderRadius='14px';
+      b.style.fontSize='21px';
+    });
+    if(joystickBase){joystickBase.style.width='112px';joystickBase.style.height='112px';}
   }
 }
 window.addEventListener('resize',resize);
@@ -110,10 +120,10 @@ function makeTouchBar(){
   touchBar.id='time-loop-touchbar';
 
   touchBar.style.cssText=
-    'position:fixed;left:0;right:0;bottom:0;height:96px;' +
-    'padding:8px 16px calc(8px + env(safe-area-inset-bottom));' +
+    'position:fixed;left:0;right:0;bottom:0;height:140px;' +
+    'padding:8px 10px calc(8px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:flex-start;gap:8px;flex-wrap:nowrap;overflow:visible;' +
+    'justify-content:space-between;gap:6px;flex-wrap:nowrap;overflow:visible;' +
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
     'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
@@ -129,38 +139,42 @@ function makeTouchBar(){
     e.stopPropagation();
   },true);
 
-  // Joystick analógico horizontal: a zona de jogo fica livre e o salto permanece independente.
+  // Joystick circular inspirado no Aetherfall. O eixo vertical é visual; TIME LOOP continua a mover-se horizontalmente.
   joystickBase=document.createElement('div');
   joystickBase.setAttribute('role','group');
   joystickBase.setAttribute('aria-label','Joystick de movimento');
   joystickBase.style.cssText=
-    'position:relative;order:0;flex:0 0 82px;width:82px;height:68px;min-width:82px;max-width:82px;box-sizing:border-box;' +
-    'border:2px solid rgba(111,226,244,.85);border-radius:22px;' +
-    'background:radial-gradient(ellipse at 50% 45%,rgba(69,130,165,.52),rgba(13,28,53,.96));' +
-    'box-shadow:inset 0 0 12px rgba(72,222,255,.2),0 3px 0 #090f20;' +
+    'position:relative;order:0;flex:0 0 112px;width:112px;height:112px;min-width:112px;max-width:112px;box-sizing:border-box;' +
+    'border:2px solid rgba(255,255,255,.72);border-radius:50%;' +
+    'background:radial-gradient(circle at 42% 35%,rgba(255,255,255,.30),rgba(255,255,255,.10) 62%,rgba(9,20,39,.62));' +
+    'box-shadow:inset 0 0 14px rgba(255,255,255,.12),0 3px 12px rgba(0,0,0,.35);' +
     'touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;';
   var joystickTrack=document.createElement('div');
-  joystickTrack.style.cssText='position:absolute;left:7px;right:7px;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:rgba(117,226,244,.25);';
+  joystickTrack.style.cssText='position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.035);pointer-events:none;';
   joystickThumb=document.createElement('div');
   joystickThumb.style.cssText=
-    'position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;' +
-    'border:2px solid #c7ffff;border-radius:50%;box-sizing:border-box;' +
-    'background:radial-gradient(circle at 35% 28%,#eaffff,#55cbdc 48%,#23517c 100%);' +
-    'box-shadow:0 0 12px rgba(75,231,255,.75),inset 0 2px 4px rgba(255,255,255,.55);' +
-    'pointer-events:none;transform:translateX(0px);';
+    'position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;' +
+    'border:2px solid rgba(255,255,255,.92);border-radius:50%;box-sizing:border-box;' +
+    'background:radial-gradient(circle at 35% 28%,#ffffff,#dce7ee 55%,#8296a8 100%);' +
+    'box-shadow:0 2px 10px rgba(0,0,0,.28),inset 0 2px 4px rgba(255,255,255,.75);' +
+    'pointer-events:none;transform:translate(0px,0px);';
   joystickBase.appendChild(joystickTrack);
   joystickBase.appendChild(joystickThumb);
   function setJoystickFromPointer(e){
     if(!joystickBase)return;
     var r=joystickBase.getBoundingClientRect();
     var max=Math.max(12,r.width/2-joystickThumb.offsetWidth/2-5);
-    var dx=Math.max(-max,Math.min(max,e.clientX-(r.left+r.width/2)));
+    var dx=e.clientX-(r.left+r.width/2);
+    var dy=e.clientY-(r.top+r.height/2);
+    var len=Math.hypot(dx,dy);
+    if(len>max){dx=dx/len*max;dy=dy/len*max;}
     var raw=dx/max;
-    moveAxis=Math.abs(raw)<0.10?0:(raw>0?(raw-0.10)/0.90:(raw+0.10)/0.90);
+    // Zona morta de 15%, como no Aetherfall. Só o eixo X move o astronauta.
+    moveAxis=Math.abs(raw)<0.15?0:(raw>0?(raw-0.15)/0.85:(raw+0.15)/0.85);
     moveAxis=Math.max(-1,Math.min(1,moveAxis));
-    joystickThumb.style.transform='translateX('+dx+'px)';
+    joystickThumb.style.transform='translate('+dx+'px,'+dy+'px)';
   }
-  function resetJoystick(){moveAxis=0;joystickPointer=null;if(joystickThumb)joystickThumb.style.transform='translateX(0px)';}
+  function resetJoystick(){moveAxis=0;joystickPointer=null;if(joystickThumb)joystickThumb.style.transform='translate(0px,0px)';}
   joystickBase.addEventListener('pointerdown',function(e){
     e.preventDefault();e.stopPropagation();
     if(joystickPointer!==null)return;
@@ -192,8 +206,8 @@ function makeTouchBar(){
     b.setAttribute('aria-label',control);
 
     b.style.cssText=
-      'height:68px;' +
-      (wide?'min-width:76px;':'flex:1;max-width:112px;') +
+      'height:54px;' +
+      (wide?'min-width:44px;flex:0 0 44px;':'min-width:44px;flex:0 0 44px;') +
       'border:2px solid '+(control==='jump'?'#8cebd1':'#d99a78')+';' +
       'border-radius:18px;display:flex;align-items:center;justify-content:center;' +
       'background:linear-gradient(145deg,#344565,#171f38);' +
