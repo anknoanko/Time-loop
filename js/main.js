@@ -55,7 +55,7 @@ function resize(){
     touchBar.style.padding=full?'4px 10px calc(4px + env(safe-area-inset-bottom))':'8px 16px calc(8px + env(safe-area-inset-bottom))';
     touchBar.style.gap=full?'5px':'8px';
     touchButtons.forEach(function(b){var wide=b.dataset.wide==='1';b.style.height=full?'50px':'68px';b.style.minWidth=wide?(full?'46px':'48px'):'0';b.style.maxWidth=wide?'none':(full?'92px':'112px');b.style.borderRadius=full?'13px':'18px';b.style.fontSize=full?'21px':'27px';});
-    if(joystickBase){joystickBase.style.width=full?'70px':'82px';joystickBase.style.height=full?'50px':'68px';}
+    if(joystickBase){joystickBase.style.width=full?'70px':'82px';joystickBase.style.height=full?'50px':'68px';joystickBase.style.left=full?'10px':'16px';}
   }
 }
 window.addEventListener('resize',resize);
@@ -113,7 +113,7 @@ function makeTouchBar(){
     'position:fixed;left:0;right:0;bottom:0;height:96px;' +
     'padding:8px 16px calc(8px + env(safe-area-inset-bottom));' +
     'box-sizing:border-box;display:flex;align-items:center;' +
-    'justify-content:space-between;gap:12px;' +
+    'justify-content:flex-end;gap:10px;padding-left:112px;' +
     'background:linear-gradient(180deg,rgba(8,15,35,.96),rgba(3,7,19,1));' +
     'border-top:2px solid #42cfea;z-index:9999;' +
     'touch-action:none;user-select:none;-webkit-user-select:none;' +
@@ -134,7 +134,8 @@ function makeTouchBar(){
   joystickBase.setAttribute('role','group');
   joystickBase.setAttribute('aria-label','Joystick de movimento');
   joystickBase.style.cssText=
-    'position:relative;order:-1;flex:0 0 82px;width:82px;height:68px;box-sizing:border-box;' +
+    'position:absolute;left:16px;top:50%;transform:translateY(-50%);z-index:2;' +
+    'flex:0 0 82px;width:82px;height:68px;box-sizing:border-box;' +
     'border:2px solid rgba(111,226,244,.85);border-radius:22px;' +
     'background:radial-gradient(ellipse at 50% 45%,rgba(69,130,165,.52),rgba(13,28,53,.96));' +
     'box-shadow:inset 0 0 12px rgba(72,222,255,.2),0 3px 0 #090f20;' +
@@ -823,7 +824,7 @@ function frame(now){
       acc-=Core.TICK;
       var keyboardAxis=(held.right?1:0)-(held.left?1:0);
       var axis=Math.max(-1,Math.min(1,moveAxis+keyboardAxis));
-      var input={left:held.left,right:held.right,axis:axis,jumpHeld:held.jump||touchJumpGrace>0,jumpPressed:jumpEdge};jumpEdge=false;
+      var input={left:held.left||axis < -0.08,right:held.right||axis > 0.08,axis:axis,jumpHeld:held.jump||touchJumpGrace>0,jumpPressed:jumpEdge};jumpEdge=false;
       if(!held.jump&&touchJumpGrace>0)touchJumpGrace--;
       var ev=Core.stepGame(game,input)||{};
       if(ev.keyGot){sfx('key');burst(game.player.x+10,game.player.y+10,'#ffe27a',25,3);}
