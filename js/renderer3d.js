@@ -142,10 +142,10 @@ function init() {
   function box(parent,x,y,w,h,d,col,glow,front,op){return mesh(parent,new T.BoxGeometry(w,h,d),mat(col,glow,op),x+w/2,H-y-h/2,(front||0)-d/2);}
   function halo(parent,x,y,size,col,op){var s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,opacity:op===undefined?.6:op,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,H-y,13);s.scale.set(size,size,1);parent.add(s);return s;}
   function panel(parent,x,y,w,h,col){box(parent,x,y,w,h,3,col,0,2);box(parent,x+3,y+3,w-6,2,2,0xbcecff,.35,4);}
-  /* UPGRADE 17.0 — fato EVA integral com jetpack modular e capacete redesenhado.
+  /* UPGRADE 22.0 — fato EVA integral com acabamento realista, capacete panorâmico e jetpack.
      Mantém a API, a física e as coordenadas do TIME LOOP; só altera a representação. */
   function astronaut(ghost){
-    /* TIME LOOP 16.0 — astronauta EVA completo, com mochila modular destacável.
+    /* TIME LOOP 22.0 — astronauta EVA detalhado, com mochila modular e acabamento técnico.
        Modelo visual articulado; não altera hitbox, física nem controlos. */
     var g=new T.Group(),op=ghost?.55:1,glow=ghost?.9:.16;
     var suit=ghost?0x8beeff:0xe9eef3,white=ghost?0x8beeff:0xf2f5f7;
@@ -294,6 +294,57 @@ function init() {
     }
     var legs=[makeLeg(-1),makeLeg(1)];
 
+    /* EVA 22.0 — acabamento de fato realista: painéis, costuras, mangueiras e proteções. */
+    function suitPanel(parent,x,y,z,w,h,d,color){
+      var p=part(parent,new T.BoxGeometry(w,h,d),color,.1);p.position.set(x,y,z);return p;
+    }
+    function seam(parent,a,b,r,color){return tube(parent,a,b,r,r,color);}
+    /* Arnês peitoral e placas de proteção sobre o tórax. */
+    seam(torso,[-5.8,10.8,5.1],[-3.7,-1.2,6.0],.42,metal);
+    seam(torso,[5.8,10.8,5.1],[3.7,-1.2,6.0],.42,metal);
+    suitPanel(torso,0,10.1,6.95,4.9,1.05,.42,0x9aa9b9);
+    suitPanel(torso,0,-.1,6.1,5.4,1.2,.5,0x34475f);
+    for(var chestBolt=-1;chestBolt<=1;chestBolt+=2){
+      ell(torso,.48,.48,.28,0xd8e5ed,chestBolt*2.2,10.1,7.25,.28);
+      ell(torso,.35,.35,.22,0x43dff2,chestBolt*2.2,-.1,6.48,.5);
+    }
+    /* Tubos flexíveis de suporte de vida entre peito e mochila. */
+    for(var hose=-1;hose<=1;hose+=2){
+      var hoseCurve=new T.CatmullRomCurve3([
+        new T.Vector3(hose*4.7,7.8,5.7),new T.Vector3(hose*7.8,5.8,3.8),
+        new T.Vector3(hose*9.0,1.5,1.8),new T.Vector3(hose*8.8,-3.8,1.0)
+      ]);
+      var hoseMesh=part(g,new T.TubeGeometry(hoseCurve,18,.72,8,false),dark,.08);
+      var hoseStripe=part(g,new T.TubeGeometry(hoseCurve,18,.22,6,false),metal,.14);hoseStripe.position.z=.45;
+    }
+    /* Ombreiras segmentadas e anéis de vedação nos pulsos. */
+    for(var armSide=-1;armSide<=1;armSide+=2){
+      var shoulderShield=ell(torso,3.7,2.6,3.1,white,armSide*7.5,9.8,1.7,.12);shoulderShield.rotation.z=armSide*.22;
+      var shoulderMark=suitPanel(torso,armSide*8.0,10.0,4.35,1.3,2.4,.35,orange);shoulderMark.rotation.z=armSide*.18;
+      var wrist=part(arms[armSide>0?1:0].elbow,new T.TorusGeometry(2.25,.55,8,20),metal,.14);
+      wrist.position.set(0,-7.1,1.15);wrist.rotation.x=Math.PI/2;
+      suitPanel(arms[armSide>0?1:0].elbow,0,-3.9,2.65,3.2,2.5,.45,0x52647a);
+    }
+    /* Proteções anatómicas das coxas, joelheiras e botas de exploração. */
+    for(var legSide=-1;legSide<=1;legSide+=2){
+      var leg=legs[legSide>0?1:0];
+      var thighPlate=ell(leg.hip,2.65,3.5,1.05,0xdce4eb,0,-4.0,2.45,.12);thighPlate.rotation.z=-.08;
+      suitPanel(leg.hip,0,-5.1,3.4,2.4,1.0,.45,metal);
+      var kneePad=ell(leg.knee,2.35,2.4,1.0,0x718398,0,0,3.25,.18);
+      ell(leg.knee,1.35,1.35,.42,0x263a51,0,0,4.05,.12);
+      var bootTop=part(leg.boot,new T.TorusGeometry(2.6,.52,8,20),metal,.12);
+      bootTop.position.set(1,-.3,1.2);bootTop.rotation.x=Math.PI/2;
+      var bootToe=ell(leg.boot,2.65,1.65,1.25,0xe9eef2,2.2,-.45,3.35,.1);
+      suitPanel(leg.boot,1,-2.3,3.9,4.8,.65,.55,0x6f8195);
+    }
+    /* Painéis técnicos da mochila, alças e marcações de segurança visíveis em perfil. */
+    for(var packSide=-1;packSide<=1;packSide+=2){
+      suitPanel(packRoot,packSide*3.9,2.0,5.15,1.0,8.5,.35,0x71869b);
+      ell(packRoot,1.0,1.0,.28,0x5beaff,packSide*3.9,6.4,5.35,.7);
+      seam(packRoot,[packSide*4.0,7.8,4.8],[packSide*4.0,-6.5,4.8],.28,0x9aabba);
+    }
+    suitPanel(packRoot,0,-6.5,4.9,5.0,1.0,.4,orange);
+
     /* Duas chamas independentes, alinhadas com os dois bocais da mochila. */
     var flame=new T.Group();flame.position.set(0,-15.0,0);packRoot.add(flame);
     function jetCone(radius,height,color,opacity,x){
@@ -349,7 +400,7 @@ function init() {
     g.position.set(e.x+e.w/2,H-e.y-e.h/2+footOffset+(ground?Math.abs(Math.sin(phase*2))*1.0*speed:0),0);
     /* Perfil lateral: a frente do capacete aponta sempre para o movimento.
        Rodamos o conjunto em profundidade em vez de espelhar uma figura frontal. */
-    g.scale.set(1.76,1.68,1.68); /* astronauta ligeiramente mais robusto; escala só visual */
+    g.scale.set(1.58,1.62,1.58); /* proporção EVA mais natural; apenas escala visual */
     g.rotation.y=vx<-.1?-Math.PI/2:Math.PI/2;
     /* Mochila atrás do tronco no eixo horizontal do ecrã; não fica escondida dentro do fato. */
     if(u.packRoot)u.packRoot.position.set(0,-2.8,vx<-.1?15.8:-15.8);

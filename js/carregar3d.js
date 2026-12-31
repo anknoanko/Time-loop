@@ -1,4 +1,4 @@
-/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 21.0 — PLATAFORMAS ASTEROIDE 3D
+/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 22.0 — ILHAS ROCHOSAS 3D
    Integração visual sobre renderer3d.js 19/20, sem alterar física ou colisões.
    Aproveita asteroides com texturas em cache, preserva decor/parallax e
    mantém intactas a física, colisões, controlos, ecos e lógica dos níveis.
@@ -138,92 +138,96 @@
   window.TL_asteroides = function (T, L, group) {
     if (!T || !L || !L.grid || !group) return;
     if (!ROCK_MATERIALS) {
-      ROCK_MATERIALS = [
-        new T.MeshStandardMaterial({color:0x303746,roughness:.96,metalness:.12}),
-        new T.MeshStandardMaterial({color:0x414858,roughness:.92,metalness:.1}),
-        new T.MeshStandardMaterial({color:0x222a38,roughness:1,metalness:.08}),
-        new T.MeshStandardMaterial({color:0x505361,roughness:.94,metalness:.12})
-      ];
-      ROCK_EDGE_MATERIAL = new T.MeshBasicMaterial({color:0x38d9ff,transparent:true,opacity:.98,toneMapped:false});
-      ROCK_GLOW_MATERIAL = new T.MeshBasicMaterial({color:0x078dff,transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
-      ROCK_MATERIALS.forEach(function(m){m.userData.timeLoopShared=true;});
-      ROCK_EDGE_MATERIAL.userData.timeLoopShared=true;
-      ROCK_GLOW_MATERIAL.userData.timeLoopShared=true;
-    }
-    var H = 544;
-    var tile = 32;
-    var seed = 17;
-    function rand(){ seed=(seed*9301+49297)%233280; return seed/233280; }
-    function addIsland(xStart,row,count){
-      var width=count*tile;
-      var depth=42+Math.min(18,count*1.4);
-      var shape=new T.Shape();
-      var half=width/2;
-      shape.moveTo(-half,0);
-      var steps=Math.max(5,Math.floor(width/28));
-      for(var i=1;i<=steps;i++){
-        var px=-half+width*i/steps;
-        shape.lineTo(px,(rand()-.5)*2.8);
+      var canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+      var cx=canvas.getContext('2d');
+      var bg=cx.createLinearGradient(0,0,0,256);
+      bg.addColorStop(0,'#8b929d');bg.addColorStop(.24,'#555e6e');bg.addColorStop(.62,'#303847');bg.addColorStop(1,'#171e2b');
+      cx.fillStyle=bg;cx.fillRect(0,0,512,256);
+      var seedTex=8291;function tr(){seedTex=(seedTex*1664525+1013904223)>>>0;return seedTex/4294967296;}
+      for(var i=0;i<1700;i++){
+        var x=tr()*512,y=tr()*256,r=1+tr()*8;
+        cx.fillStyle=i%3?'rgba(8,14,24,'+(0.08+tr()*.2)+')':'rgba(220,230,245,'+(0.04+tr()*.15)+')';
+        cx.beginPath();cx.moveTo(x-r,y-r*.35);cx.lineTo(x+r,y-r*.2);cx.lineTo(x+r*.55,y+r*.65);cx.lineTo(x-r*.7,y+r*.5);cx.closePath();cx.fill();
       }
-      shape.lineTo(half,-depth*.36);
-      var sideSteps=Math.max(5,Math.floor(width/34));
-      for(var s=1;s<=sideSteps;s++){
-        var sx=half-width*s/sideSteps;
-        var sy=-depth*.36-(depth*.64)*(s/sideSteps)+(rand()-.5)*7;
-        shape.lineTo(sx,sy);
+      for(var vein=0;vein<34;vein++){
+        var vx=tr()*512,vy=tr()*256;cx.strokeStyle=vein%2?'rgba(174,199,218,.10)':'rgba(7,14,26,.22)';cx.lineWidth=1+tr()*3;
+        cx.beginPath();cx.moveTo(vx,vy);cx.lineTo(vx+(tr()-.5)*70,vy+tr()*36);cx.lineTo(vx+(tr()-.5)*110,vy+tr()*70);cx.stroke();
+      }
+      var rockTexture=new T.CanvasTexture(canvas);if(T.SRGBColorSpace)rockTexture.colorSpace=T.SRGBColorSpace;
+      rockTexture.wrapS=rockTexture.wrapT=T.RepeatWrapping;rockTexture.repeat.set(2,1);rockTexture.anisotropy=4;
+      ROCK_MATERIALS=[
+        new T.MeshStandardMaterial({map:rockTexture,color:0xc3cbd7,roughness:.98,metalness:.04}),
+        new T.MeshStandardMaterial({color:0x465162,roughness:1,metalness:.04}),
+        new T.MeshStandardMaterial({color:0x252e3d,roughness:1,metalness:.02}),
+        new T.MeshStandardMaterial({color:0x657080,roughness:.96,metalness:.04})
+      ];
+      ROCK_EDGE_MATERIAL=new T.MeshBasicMaterial({color:0x70eaff,transparent:true,opacity:.98,toneMapped:false});
+      ROCK_GLOW_MATERIAL=new T.MeshBasicMaterial({color:0x078dff,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+      ROCK_MATERIALS.forEach(function(m){m.userData.timeLoopShared=true;});
+      ROCK_EDGE_MATERIAL.userData.timeLoopShared=true;ROCK_GLOW_MATERIAL.userData.timeLoopShared=true;
+    }
+    var H=544,tile=32,seed=17021;
+    function rand(){seed=(seed*9301+49297)%233280;return seed/233280;}
+    function addIsland(xStart,row,count){
+      var width=count*tile,half=width/2;
+      var depth=43+Math.min(25,count*1.8),steps=Math.max(7,Math.floor(width/22));
+      var shape=new T.Shape();shape.moveTo(-half,0);
+      for(var i=1;i<=steps;i++){var px=-half+width*i/steps;shape.lineTo(px,(rand()-.5)*2.0);}
+      shape.lineTo(half,-depth*.24);
+      var lower=Math.max(7,Math.floor(width/25));
+      for(var j=1;j<=lower;j++){
+        var xx=half-width*j/lower,yy=-depth*.24-depth*.76*(j/lower)+(rand()-.5)*8;
+        shape.lineTo(xx,yy);
       }
       shape.closePath();
-      var geometry=new T.ExtrudeGeometry(shape,{depth:25,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:2.2,bevelThickness:2.2,curveSegments:3});
-      geometry.computeVertexNormals();
-      var rock=new T.Mesh(geometry,ROCK_MATERIALS[Math.floor(rand()*ROCK_MATERIALS.length)]);
-      rock.position.set(xStart+half,H-row*tile,-14);
-      rock.castShadow=false;rock.receiveShadow=false;rock.userData.timeLoopAsteroid=true;
-      group.add(rock);
+      var geo=new T.ExtrudeGeometry(shape,{depth:28,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:2.6,bevelThickness:2.8,curveSegments:4});
+      geo.computeVertexNormals();
+      var rock=new T.Mesh(geo,[ROCK_MATERIALS[0],ROCK_MATERIALS[1+Math.floor(rand()*3)]]);
+      rock.position.set(xStart+half,H-row*tile,-18);rock.castShadow=true;rock.receiveShadow=true;rock.userData.timeLoopAsteroid=true;group.add(rock);
 
-      /* Facetas rochosas na face frontal: dão volume sem excesso de polígonos. */
-      var facets=Math.max(3,Math.min(11,Math.floor(width/34)));
+      /* Segunda camada de rocha escura: cria uma silhueta grossa e recortada. */
+      var underCount=Math.max(3,Math.min(10,Math.floor(width/28)));
+      for(var u=0;u<underCount;u++){
+        var ux=xStart+8+rand()*Math.max(2,width-16),uy=H-row*tile-13-rand()*(depth-17),sz=8+rand()*13;
+        var chunk=new T.Mesh(new T.DodecahedronGeometry(1,1),ROCK_MATERIALS[1+Math.floor(rand()*3)]);
+        chunk.position.set(ux,uy,10+rand()*8);chunk.scale.set(sz*1.8,sz*(.75+rand()*.5),5+rand()*5);chunk.rotation.set(rand()*.5,rand()*.5,(rand()-.5)*.8);chunk.userData.timeLoopAsteroid=true;group.add(chunk);
+      }
+      /* Facetas maiores, com sombras próprias, para evitar o aspeto de uma placa lisa. */
+      var facets=Math.max(4,Math.min(15,Math.floor(width/25)));
       for(var f=0;f<facets;f++){
-        var fx=-half+12+rand()*Math.max(1,width-24);
-        var fy=-9-rand()*(depth-16);
-        var size=5+rand()*8;
-        var facet=new T.Mesh(new T.DodecahedronGeometry(1,0),ROCK_MATERIALS[Math.floor(rand()*ROCK_MATERIALS.length)]);
-        facet.position.set(xStart+half+fx,H-row*tile+fy,13+rand()*5);
-        facet.scale.set(size*1.35,size*.82,3+rand()*3);
-        facet.rotation.z=(rand()-.5)*.7;
-        facet.userData.timeLoopAsteroid=true;
-        group.add(facet);
+        var fx=-half+8+rand()*Math.max(1,width-16),fy=-8-rand()*(depth-14),size=5+rand()*12;
+        var facet=new T.Mesh(new T.DodecahedronGeometry(1,0),ROCK_MATERIALS[1+Math.floor(rand()*3)]);
+        facet.position.set(xStart+half+fx,H-row*tile+fy,15+rand()*5);facet.scale.set(size*1.55,size*(.7+rand()*.45),3+rand()*4);facet.rotation.z=(rand()-.5)*.85;facet.userData.timeLoopAsteroid=true;group.add(facet);
       }
-
-      /* Linha superior contínua, com pequenos ressaltos naturais. */
-      var points=[];
-      for(var p=0;p<=steps*2;p++){
-        var tx=-half+width*p/(steps*2);
-        points.push(new T.Vector3(xStart+half+tx,H-row*tile+(rand()-.5)*1.6,14));
+      /* Estratos minerais horizontais nas laterais da ilha. */
+      for(var layer=0;layer<2;layer++){
+        var pts=[];for(var q=0;q<=Math.max(5,Math.floor(width/35));q++){
+          var tx=-half+width*q/Math.max(5,Math.floor(width/35));
+          pts.push(new T.Vector3(xStart+half+tx,H-row*tile-depth*(.48+layer*.23)+(rand()-.5)*5,19));
+        }
+        var seam=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),Math.max(10,pts.length*4),.7,4,false),ROCK_MATERIALS[2]);
+        seam.userData.timeLoopAsteroid=true;group.add(seam);
       }
-      var curve=new T.CatmullRomCurve3(points);
-      var edge=new T.Mesh(new T.TubeGeometry(curve,Math.max(12,steps*5),2.15,5,false),ROCK_EDGE_MATERIAL);
-      edge.userData.timeLoopAsteroid=true;group.add(edge);
-      var glow=new T.Mesh(new T.TubeGeometry(curve,Math.max(12,steps*5),4.8,5,false),ROCK_GLOW_MATERIAL);
-      glow.position.z=-1.4;glow.userData.timeLoopAsteroid=true;group.add(glow);
-
-      /* Pequenas placas luminosas intermitentes no rebordo. */
-      for(var q=0;q<Math.min(7,Math.floor(width/42));q++){
-        var lx=xStart+14+rand()*Math.max(1,width-28);
-        var light=new T.Mesh(new T.BoxGeometry(5+rand()*5,1.5,1),ROCK_EDGE_MATERIAL);
-        light.position.set(lx,H-row*tile-1.5,18);light.rotation.z=(rand()-.5)*.08;group.add(light);
+      /* Rebordo ciano estreito e luz difusa por baixo, sem alterar a superfície pisável. */
+      var edgePts=[];for(var e=0;e<=steps*2;e++){
+        var ex=-half+width*e/(steps*2);edgePts.push(new T.Vector3(xStart+half+ex,H-row*tile+(rand()-.5)*1.2,17));
+      }
+      var edgeCurve=new T.CatmullRomCurve3(edgePts);
+      var glow=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(16,steps*6),5.6,6,false),ROCK_GLOW_MATERIAL);glow.position.z=-1.5;glow.userData.timeLoopAsteroid=true;group.add(glow);
+      var edge=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(16,steps*6),1.65,6,false),ROCK_EDGE_MATERIAL);edge.userData.timeLoopAsteroid=true;group.add(edge);
+      for(var light=0;light<Math.min(8,Math.floor(width/34));light++){
+        var lx=xStart+12+rand()*Math.max(1,width-24);
+        var crystal=new T.Mesh(new T.BoxGeometry(4+rand()*7,1.3,1.4),ROCK_EDGE_MATERIAL);
+        crystal.position.set(lx,H-row*tile-2,20);crystal.rotation.z=(rand()-.5)*.1;crystal.userData.timeLoopAsteroid=true;group.add(crystal);
       }
     }
     L.grid.forEach(function(line,row){
-      for(var col=0;col<line.length;col++){
-        if(line[col]!==1)continue;
-        var count=1;
-        while(col+count<line.length && line[col+count]===1)count++;
-        addIsland(col*tile,row,count);
-        col+=count-1;
+      for(var col=0;col<line.length;col++)if(line[col]===1){
+        var count=1;while(col+count<line.length&&line[col+count]===1)count++;
+        addIsland(col*tile,row,count);col+=count-1;
       }
     });
   };
-
   function loadOriginal() {
     var script = document.createElement('script');
     script.src = 'js/renderer3d.js';
@@ -290,15 +294,15 @@
       }
     }
 
-    /* Escala visual moderada e pés alinhados. Não altera a hitbox. */
+    /* Escala visual EVA e pés alinhados. Não altera a hitbox. */
     result = replaceOnce(source,
-      'g.scale.set(1.76,1.68,1.68);',
-      'g.scale.set(1.25,1.19,1.19);',
+      'g.scale.set(1.58,1.62,1.58);',
+      'g.scale.set(1.58,1.62,1.58);',
       'escala visual do astronauta', false);
     source = result.source;
     result = replaceOnce(source,
       'var footOffset=43.5-(e.h/2);',
-      'var footOffset=31-(e.h/2);',
+      'var footOffset=39.2-(e.h/2);',
       'alinhamento visual das botas', false);
     source = result.source;
 
