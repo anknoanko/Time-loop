@@ -1,6 +1,6 @@
 /* TIME LOOP - main.js
    COSMIC EXPLORER - NEBULA CINEMATIC EDITION
-   v2: jogo em ecrã inteiro, barra tátil transparente, controlos por cima do cenário.
+   v3: ecrã inteiro + joystick desenhado no canvas por baixo do astronauta.
 */
 (function () {
 'use strict';
@@ -25,11 +25,10 @@ canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transpare
 document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 
 function resize(){
-  // Ecrã inteiro: o jogo ocupa 100% do viewport.
-  // A barra tátil deixa de reservar 140px — fica flutuante por cima.
+  // Ecrã inteiro: usa max para preencher todo o viewport (corte mínimo nas bordas).
   var screenW=Math.max(1,window.innerWidth);
   var screenH=Math.max(180,window.innerHeight);
-  var scale=Math.min(screenW/VW,screenH/VH);
+  var scale=Math.max(screenW/VW,screenH/VH);
   var cssW=VW*scale, cssH=VH*scale;
   var offsetX=(screenW-cssW)/2;
   var offsetY=(screenH-cssH)/2;
@@ -45,12 +44,10 @@ function resize(){
   SCALEX=canvas.width/VW;
   SCALEY=canvas.height/VH;
 
-  // O 3D recebe exatamente a mesma caixa CSS do Canvas 2D.
   if(window.TL3D&&TL3D.ready){
     TL3D.resize(offsetX,offsetY,cssW,cssH);
   }
   if(touchBar){
-    // Barra transparente e sem reservar espaço no layout.
     touchBar.style.height='auto';
     touchBar.style.background='transparent';
     touchBar.style.borderTop='none';
@@ -132,36 +129,24 @@ function makeTouchBar(){
     '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;' +
     'pointer-events:none;';
 
-  touchBar.addEventListener('contextmenu',function(e){
-    e.preventDefault(); e.stopPropagation();
-  },true);
-  touchBar.addEventListener('selectstart',function(e){
-    e.preventDefault(); e.stopPropagation();
-  },true);
+  touchBar.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();},true);
+  touchBar.addEventListener('selectstart',function(e){e.preventDefault();e.stopPropagation();},true);
 
-  /* Joystick circular translúcido */
+  /* Joystick DOM invisível (capta toques); o visual é desenhado no canvas por baixo do astronauta */
   joystickBase=document.createElement('div');
   joystickBase.setAttribute('role','group');
   joystickBase.setAttribute('aria-label','Joystick de movimento');
   joystickBase.style.cssText=
     'position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));' +
     'width:120px;height:120px;min-width:120px;max-width:120px;box-sizing:border-box;' +
-    'border:2px solid rgba(255,255,255,.72);border-radius:50%;' +
-    'background:radial-gradient(circle at 42% 35%,rgba(255,255,255,.28),rgba(255,255,255,.08) 62%,rgba(9,20,39,.35));' +
-    'box-shadow:0 0 18px rgba(80,180,255,.35),inset 0 0 12px rgba(255,255,255,.14);' +
-    'backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);' +
-    'touch-action:none;pointer-events:auto;z-index:10000;' +
+    'border:none;border-radius:50%;background:transparent;' +
+    'opacity:0;touch-action:none;pointer-events:auto;z-index:10000;' +
     'user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;';
 
   var joystickTrack=document.createElement('div');
-  joystickTrack.style.cssText='position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.035);pointer-events:none;';
+  joystickTrack.style.cssText='position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;pointer-events:none;opacity:0;';
   joystickThumb=document.createElement('div');
-  joystickThumb.style.cssText=
-    'position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;' +
-    'border:2px solid rgba(255,255,255,.92);border-radius:50%;box-sizing:border-box;' +
-    'background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.95),rgba(220,231,238,.75) 55%,rgba(130,150,168,.65) 100%);' +
-    'box-shadow:0 2px 10px rgba(0,0,0,.3),inset 0 2px 4px rgba(255,255,255,.75);' +
-    'pointer-events:none;transform:translate(0px,0px);';
+  joystickThumb.style.cssText='position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;pointer-events:none;transform:translate(0px,0px);opacity:0;';
   joystickBase.appendChild(joystickTrack);
   joystickBase.appendChild(joystickThumb);
 
@@ -658,6 +643,37 @@ function drawKey(k){var x=k.x+12,y=k.y+10+Math.sin(time*4)*4;ctx.save();ctx.tran
 function drawOrb(o){var x=o.x+8,y=o.y+8+Math.sin(time*4+o.x)*3;ctx.save();ctx.translate(x,y);ctx.rotate(time*.7);ctx.shadowColor='#ffb17e';ctx.shadowBlur=20;ctx.fillStyle=gradient(-8,-9,16,18,[[0,'#fff0d2'],[.4,'#e5a276'],[1,'#8d526d']]);ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,-3);ctx.lineTo(6,5);ctx.lineTo(0,9);ctx.lineTo(-6,5);ctx.lineTo(-7,-3);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffe2bd';ctx.lineWidth=1;ctx.stroke();rect(-2,-5,2,6,'#fff');ctx.restore();ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#f0ad83';ctx.beginPath();ctx.ellipse(x,y,14,5,time*.6,0,Math.PI*2);ctx.stroke();ctx.restore();}
 function drawExit(ex,locked){var c=locked?'#ff7770':'#91e4c5',pulse=.72+Math.sin(time*4)*.22;ctx.save();ctx.shadowColor=c;ctx.shadowBlur=28;round(ex.x-8,ex.y-6,ex.w+16,ex.h+12,12,'#393044');ctx.restore();round(ex.x,ex.y,ex.w,ex.h,9,'#171b2d');outline(ex.x,ex.y,ex.w,ex.h,9,c,3);ctx.save();ctx.globalAlpha=pulse;ctx.shadowColor=c;ctx.shadowBlur=22;outline(ex.x+5,ex.y+5,ex.w-10,ex.h-10,7,c,2);ctx.restore();ctx.save();ctx.translate(ex.x+ex.w/2,ex.y+ex.h/2);ctx.rotate(time*.55);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,ex.w*.25,ex.h*.36,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,ex.w*.15,ex.h*.3,.8,0,Math.PI*2);ctx.stroke();ctx.restore();for(var i=0;i<5;i++){var yy=ex.y+8+(time*35+i*14)%Math.max(1,ex.h-16);line(ex.x+8,yy,ex.x+ex.w-8,yy,c);}for(var q=0;q<7;q++){var a=time*1.5+q*Math.PI*2/7,rr=ex.w*.31;circle(ex.x+ex.w/2+Math.cos(a)*rr,ex.y+ex.h/2+Math.sin(a)*rr,1.5,c);}text(locked?'×':'➜',ex.x+ex.w/2,ex.y+ex.h/2+9,24,c);}
 
+/* ===== JOYSTICK DESENHADO NO CANVAS (POR BAIXO DO PERSONAGEM) ===== */
+function drawJoystickOnCanvas(){
+  if(!touchDevice || !joystickBase) return;
+  var r = joystickBase.getBoundingClientRect();
+  var cr = canvas.getBoundingClientRect();
+  if(cr.width<=0 || cr.height<=0) return;
+  var sx = (r.left - cr.left) / cr.width * VW;
+  var sy = (r.top - cr.top) / cr.height * VH;
+  var sw = r.width / cr.width * VW;
+  var sh = r.height / cr.height * VH;
+  var cx = sx + sw/2, cy = sy + sh/2, rad = sw/2;
+
+  ctx.save();
+  // Anel exterior translúcido
+  ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Thumb
+  var tx = cx + moveAxis * rad * 0.55;
+  ctx.beginPath(); ctx.arc(tx, cy, rad*0.32, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function overlapsEntityRect(e,r){
   if(!e||!r)return false;
   var rx=r.x!==undefined?r.x:0,ry=r.y!==undefined?r.y:0,rw=r.w!==undefined?r.w:0,rh=r.h!==undefined?r.h:0;
@@ -708,7 +724,10 @@ function drawLevel2D(){
   (L.doors||[]).forEach(drawDoor);(L.plates||[]).forEach(drawPlate);(L.switches||[]).forEach(drawSwitch);(L.lasers||[]).forEach(drawLaser);
   if(L.key&&!L.key.got)drawKey(L.key);(L.orbs||[]).forEach(function(o){if(!o.got)drawOrb(o);});
   if(L.exit)drawExit(L.exit,L.hasKey&&!game.keyGot);
-  (game.ghosts||[]).forEach(drawGhost);if(game.player){var pl=game.player;ctx.save();ctx.globalAlpha=.16+.07*Math.sin(time*5);ctx.shadowColor='#65eaff';ctx.shadowBlur=22;ellipse(pl.x+pl.w/2,pl.y+pl.h*.58,pl.w*.85,pl.h*.68,'#45cfff');ctx.restore();drawFigure(pl,1,true);}
+  // Joystick por baixo dos personagens:
+  drawJoystickOnCanvas();
+  (game.ghosts||[]).forEach(drawGhost);
+  if(game.player){var pl=game.player;ctx.save();ctx.globalAlpha=.16+.07*Math.sin(time*5);ctx.shadowColor='#65eaff';ctx.shadowBlur=22;ellipse(pl.x+pl.w/2,pl.y+pl.h*.58,pl.w*.85,pl.h*.68,'#45cfff');ctx.restore();drawFigure(pl,1,true);}
   drawEchoFeedback();
   if(game.player&&Math.abs(game.player.vx)>2){var p=game.player;ctx.save();ctx.globalAlpha=.4;for(var t=0;t<3;t++)glow(p.x-(p.vx>0?8+t*7:-p.w+8+t*7),p.y+10+t*6,7,2,t%2?'#d79b82':'#9ce5d0',7);ctx.restore();}
   if(ring){ctx.save();ctx.globalAlpha=Math.max(0,1-ring.t/.9);ctx.strokeStyle='#62f3ff';ctx.lineWidth=4;ctx.shadowColor='#62f3ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*430,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*310,0,Math.PI*2);ctx.stroke();ctx.restore();}
