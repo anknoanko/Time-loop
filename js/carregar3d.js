@@ -1,4 +1,4 @@
-/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 22.0 — ILHAS ROCHOSAS 3D
+/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.0 — ASTEROIDES COM VEIOS DE ENERGIA INTEGRADOS
    Integração visual sobre renderer3d.js 19/20, sem alterar física ou colisões.
    Aproveita asteroides com texturas em cache, preserva decor/parallax e
    mantém intactas a física, colisões, controlos, ecos e lógica dos níveis.
@@ -172,7 +172,8 @@
       var width=count*tile,half=width/2;
       var depth=43+Math.min(25,count*1.8),steps=Math.max(7,Math.floor(width/22));
       var shape=new T.Shape();shape.moveTo(-half,0);
-      for(var i=1;i<=steps;i++){var px=-half+width*i/steps;var crown=(rand()-.5)*5.8;shape.lineTo(px,crown);}
+      var crownProfile=[new T.Vector2(-half,0)];
+      for(var i=1;i<=steps;i++){var px=-half+width*i/steps;var crown=(rand()-.5)*12.5;shape.lineTo(px,crown);crownProfile.push(new T.Vector2(px,crown));}
       shape.lineTo(half,-depth*.24);
       var lower=Math.max(7,Math.floor(width/25));
       for(var j=1;j<=lower;j++){
@@ -208,36 +209,47 @@
         var seam=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),Math.max(10,pts.length*4),.7,4,false),ROCK_MATERIALS[2]);
         seam.userData.timeLoopAsteroid=true;group.add(seam);
       }
-      /* Rebordo ciano estreito e luz difusa por baixo, sem alterar a superfície pisável. */
-      var edgePts=[];for(var e=0;e<=steps*2;e++){
-        var ex=-half+width*e/(steps*2);edgePts.push(new T.Vector3(xStart+half+ex,H-row*tile+(rand()-.5)*1.2,17));
+      /* Energia embutida na rocha: segue a silhueta irregular real do topo.
+         O brilho fica parcialmente abaixo da superfície e desaparece em troços,
+         para não parecer uma linha reta colocada por cima do asteroide. */
+      var energyPts=[];
+      for(var ep=0;ep<crownProfile.length;ep++){
+        var cp=crownProfile[ep];
+        energyPts.push(new T.Vector3(xStart+half+cp.x,H-row*tile+cp.y-1.8,13.8));
       }
-      var edgeCurve=new T.CatmullRomCurve3(edgePts);
-      var glow=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(20,steps*8),8.2,8,false),ROCK_GLOW_MATERIAL);glow.position.z=-1.5;glow.userData.timeLoopAsteroid=true;group.add(glow);
-      var edge=new T.Mesh(new T.TubeGeometry(edgeCurve,Math.max(20,steps*8),2.65,8,false),ROCK_EDGE_MATERIAL);edge.userData.timeLoopAsteroid=true;group.add(edge);
-      /* Crista superior irregular: pequenos ressaltos rochosos sob o rebordo,
-         com uma linha de energia azul que acompanha o relevo. É apenas visual;
-         a superfície de colisão continua a ser a grelha original. */
-      var crestCount=Math.max(5,Math.min(22,Math.floor(width/18)));
-      for(var cr=0;cr<crestCount;cr++){
-        var cx=xStart+7+((cr+.5)/crestCount)*Math.max(1,width-14);
-        var ch=2.2+rand()*4.8, cw=5+rand()*10;
-        var ridge=new T.Mesh(new T.DodecahedronGeometry(1,0),ROCK_MATERIALS[1+Math.floor(rand()*3)]);
-        ridge.position.set(cx,H-row*tile+1.2+ch*.18,18.5+rand()*2);
-        ridge.scale.set(cw,ch,2.2+rand()*1.8);
-        ridge.rotation.z=(rand()-.5)*.22;
-        ridge.userData.timeLoopAsteroid=true;group.add(ridge);
-        if(cr%2===0){
-          var glint=new T.Mesh(new T.BoxGeometry(cw*.9,.85,1.1),ROCK_EDGE_MATERIAL);
-          glint.position.set(cx,H-row*tile+1.5+ch*.52,21.2);
-          glint.rotation.z=(rand()-.5)*.12;
-          glint.userData.timeLoopAsteroid=true;group.add(glint);
-        }
+      var energyCurve=new T.CatmullRomCurve3(energyPts);
+      var underGlow=new T.Mesh(new T.TubeGeometry(energyCurve,Math.max(24,steps*9),5.4,8,false),ROCK_GLOW_MATERIAL);
+      underGlow.userData.timeLoopAsteroid=true;group.add(underGlow);
+
+      /* Veio principal em segmentos: espessura e intensidade variáveis,
+         acompanhando cada ressalto natural da rocha. */
+      for(var seg=0;seg<crownProfile.length-1;seg++){
+        if(rand()<.17) continue;
+        var a=crownProfile[seg],b=crownProfile[seg+1];
+        var midY=(a.y+b.y)*.5-1.8+(rand()-.5)*1.1;
+        var midX=(a.x+b.x)*.5;
+        var pts=[
+          new T.Vector3(xStart+half+a.x,H-row*tile+a.y-1.8,15.1),
+          new T.Vector3(xStart+half+midX,H-row*tile+midY,15.4),
+          new T.Vector3(xStart+half+b.x,H-row*tile+b.y-1.8,15.1)
+        ];
+        var veinCurve=new T.CatmullRomCurve3(pts);
+        var veinRadius=1.05+rand()*.85;
+        var vein=new T.Mesh(new T.TubeGeometry(veinCurve,5,veinRadius,5,false),ROCK_EDGE_MATERIAL);
+        vein.userData.timeLoopAsteroid=true;group.add(vein);
       }
-      for(var light=0;light<Math.min(8,Math.floor(width/34));light++){
-        var lx=xStart+12+rand()*Math.max(1,width-24);
-        var crystal=new T.Mesh(new T.BoxGeometry(4+rand()*7,1.3,1.4),ROCK_EDGE_MATERIAL);
-        crystal.position.set(lx,H-row*tile-2,20);crystal.rotation.z=(rand()-.5)*.1;crystal.userData.timeLoopAsteroid=true;group.add(crystal);
+
+      /* Pequenos cristais azulados apenas em fissuras ocasionais; sem barras
+         retangulares nem elementos alinhados artificialmente. */
+      for(var light=0;light<Math.min(5,Math.floor(width/48));light++){
+        if(rand()<.35) continue;
+        var li=Math.floor(rand()*(crownProfile.length-1));
+        var lp=crownProfile[li];
+        var crystal=new T.Mesh(new T.OctahedronGeometry(1,0),ROCK_EDGE_MATERIAL);
+        crystal.position.set(xStart+half+lp.x,H-row*tile+lp.y-2,17+rand()*2);
+        crystal.scale.set(1.2+rand()*1.5,1.8+rand()*2.2,.8+rand()*.6);
+        crystal.rotation.z=(rand()-.5)*.8;
+        crystal.userData.timeLoopAsteroid=true;group.add(crystal);
       }
     }
     L.grid.forEach(function(line,row){
