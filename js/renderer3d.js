@@ -1,4 +1,4 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 20.0 — ATMOSFERA VIVA + EVA CINEMATOGRÁFICO + OTIMIZAÇÃO
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 26.0 — CRISTAIS FACETADOS + BURACO NEGRO CINEMATOGRÁFICO + EVA
    Melhora a gestão dos níveis e preserva o fundo procedural original; planeta principal em tons quentes.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
@@ -546,17 +546,41 @@ function init() {
     var mineralMats=[mat(0xb77b68,0.28),mat(0x9b9ba8,0.22),mat(0xc29a70,0.25)];
     for(var r=0;r<L.grid.length;r++)for(var c=0;c<L.grid[r].length;c++)if(L.grid[r][c]===1){
       var x=c*32,y=r*32,seed=(c*17+r*31)%5;
-      var rock=mesh(group,new T.DodecahedronGeometry(1,1),rockMats[seed],x+16,H-y-14,0);
+      var rock=mesh(group,new T.IcosahedronGeometry(1,1),rockMats[seed],x+16,H-y-14,0);
       rock.scale.set(19+(seed%2)*2,15+(seed%3),24+(seed%2)*2);
-      rock.rotation.set((c%3)*.07,(r%4)*.11,((c+r)%5)*.045);
+      rock.rotation.set((c%3)*.11,(r%4)*.16,((c+r)%5)*.065);
+      /* Fragmentos laterais quebrados: dão uma silhueta de asteroide irregular,
+         sem alterar a grelha nem as dimensões físicas da plataforma. */
+      if((c+r)%2===0){
+        var chipA=mesh(group,new T.IcosahedronGeometry(1,0),rockMats[(seed+2)%rockMats.length],x+5+(seed%3)*2,H-y-8,13);
+        chipA.scale.set(6,5,9);chipA.rotation.set(.3,seed*.7,.4);
+        var chipB=mesh(group,new T.DodecahedronGeometry(1,0),rockMats[(seed+3)%rockMats.length],x+27-(seed%3)*2,H-y-10,12);
+        chipB.scale.set(5,4,7);chipB.rotation.set(.5,.2,seed*.4);
+      }
       /* Pequenas crateras na face visível e veios minerais discretos. */
       if((c+r)%2===0){
         var crater=mesh(group,new T.CircleGeometry(3.2+(seed%2),12),craterMat,x+9+(seed*3)%14,H-y-20,20);
         crater.scale.set(1.25,.72,1);crater.rotation.z=(seed-2)*.24;
       }
       if((c+r)%3===0){
-        var crystal=mesh(group,new T.OctahedronGeometry(3.2+(seed%2),0),mineralMats[seed%3],x+8+(seed*5)%17,H-y-27,19);
-        crystal.scale.set(.72,1.35,.8);crystal.rotation.z=seed*.61;
+        /* CRISTAIS 26.0: aglomerado mineral facetado, com pontas de alturas
+           diferentes, núcleo luminoso e arestas frias. Só altera a representação 3D. */
+        var crystalCluster=new T.Group();group.add(crystalCluster);
+        crystalCluster.position.set(x+8+(seed*5)%17,H-y-27,19);
+        var crystalPalette=[0x39d9ff,0x9a72ff,0x54f0d0,0xff83d2,0x8dbdff];
+        var crystalColor=crystalPalette[(c*3+r+seed)%crystalPalette.length];
+        var crystalMat=new T.MeshPhysicalMaterial({color:crystalColor,metalness:.22,roughness:.13,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:.9,emissive:crystalColor,emissiveIntensity:.34,flatShading:true});
+        var crystalSpecs=[{x:0,y:0,z:0,s:1.0,h:1.8},{x:-4,y:-1,z:1,s:.58,h:1.15},{x:4,y:1,z:-1,s:.5,h:1.35}];
+        crystalSpecs.forEach(function(cs,ci){
+          var shard=new T.Mesh(new T.OctahedronGeometry(3.8,0),crystalMat);
+          shard.position.set(cs.x,cs.y,cs.z);shard.scale.set(cs.s,cs.s*cs.h,cs.s);shard.rotation.set(.18*ci,.42*ci,.31*ci);crystalCluster.add(shard);
+          var glint=new T.Mesh(new T.OctahedronGeometry(1.15,0),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.78,blending:T.AdditiveBlending,depthWrite:false}));
+          glint.position.set(cs.x,cs.y+1.1*cs.s,cs.z+2.2);glint.scale.set(.35,1.5,.35);crystalCluster.add(glint);
+        });
+        var crystalGlow=new T.Mesh(new T.SphereGeometry(5.8,10,8),new T.MeshBasicMaterial({color:crystalColor,transparent:true,opacity:.12,blending:T.AdditiveBlending,depthWrite:false}));
+        crystalGlow.position.z=-1;crystalCluster.add(crystalGlow);
+        crystalCluster.rotation.z=seed*.61;
+        add(crystalCluster,function(o,game,t){o.rotation.z=seed*.61+Math.sin(t*.7+c)*.035;crystalGlow.material.opacity=.08+.06*(.5+.5*Math.sin(t*2.1+r));});
       }
       if((c+r)%4===0){
         var vein=mesh(group,new T.BoxGeometry(8,1.1,1.4),mineralMats[(seed+1)%3],x+16,H-y-24,21);
@@ -584,20 +608,40 @@ function init() {
     function gem(obj,col,geo){var g=new T.Group(),cr=mesh(g,geo,mat(col,.72),0,0,0),core=mesh(g,new T.OctahedronGeometry(4),mat(0xffffff,.85),0,0,5);halo(g,0,H,54,col,.7);var ring=mesh(g,new T.TorusGeometry(14,1.1,8,32),mat(col,.8),0,0,-3);group.add(g);add(g,function(o,game,t){o.visible=!obj.got;o.position.set(obj.x+8,H-obj.y-8+Math.sin(t*3+obj.x)*4,0);cr.rotation.set(.35,t*1.7,.25);core.rotation.set(t*1.5,-t*2,0);ring.rotation.z=t*.8;});}
     L.orbs.forEach(function(o){gem(o,0xb77bff,new T.OctahedronGeometry(10,1));});if(L.key)gem(L.key,0xffd34d,new T.TorusGeometry(7,3,10,20));
     var e=L.exit,ex=e.x+e.w/2,ey=e.y+e.h/2,open=new T.Group(),shut=new T.Group();group.add(open,shut);
-    /* PORTAL ABERTO: buraco negro com horizonte escuro e anel branco. */
-    var blackHole=mesh(open,new T.CircleGeometry(24,48),new T.MeshBasicMaterial({color:0x010104,side:T.DoubleSide}),ex,H-ey,1);
-    var horizon=mesh(open,new T.TorusGeometry(26,2.1,10,Q.torus+8),new T.MeshBasicMaterial({color:0x29252d,transparent:true,opacity:.92}),ex,H-ey,2);
-    var whiteRing=mesh(open,new T.TorusGeometry(34,3.0,12,Q.torus+12),new T.MeshBasicMaterial({color:0xf7f3e9,transparent:true,opacity:.94,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,5);
-    var innerRing=mesh(open,new T.TorusGeometry(29,1.1,8,Q.torus+8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,6);
-    var accretion=mesh(open,new T.TorusGeometry(43,2.0,8,Q.torus+12),new T.MeshBasicMaterial({color:0xc9a98c,transparent:true,opacity:.68,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,3);
-    accretion.scale.set(1.18,.48,1);accretion.rotation.z=-.22;
-    halo(open,ex,ey,96,0xd8d2c8,.35);
+    /* BURACO NEGRO 26.0: horizonte profundo, disco de acreção inclinado,
+       anéis relativísticos coloridos e matéria luminosa em órbita. */
+    var blackHole=mesh(open,new T.CircleGeometry(25,64),new T.MeshBasicMaterial({color:0x000006,side:T.DoubleSide}),ex,H-ey,1);
+    var shadowRim=mesh(open,new T.TorusGeometry(25.5,4.2,12,Q.bigSeg),new T.MeshBasicMaterial({color:0x080713,transparent:true,opacity:1}),ex,H-ey,2);
+    var horizon=mesh(open,new T.TorusGeometry(24.2,1.25,10,Q.torus+8),new T.MeshBasicMaterial({color:0xb8a4ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
+    var whiteRing=mesh(open,new T.TorusGeometry(34,2.0,12,Q.torus+12),new T.MeshBasicMaterial({color:0x9beaff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,6);
+    var innerRing=mesh(open,new T.TorusGeometry(29,1.0,8,Q.torus+8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,7);
+    var accretion=mesh(open,new T.TorusGeometry(39,6.2,12,Q.bigSeg),new T.MeshBasicMaterial({color:0xff8a48,transparent:true,opacity:.86,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,3);
+    accretion.scale.set(1.62,.43,1);accretion.rotation.z=-.28;
+    var accretion2=mesh(open,new T.TorusGeometry(48,2.1,8,Q.bigSeg),new T.MeshBasicMaterial({color:0x9c63ff,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,2.5);
+    accretion2.scale.set(1.42,.34,1);accretion2.rotation.z=.34;
+    var lensArc=mesh(open,new T.TorusGeometry(31,1.1,8,Q.bigSeg,Math.PI*1.35),new T.MeshBasicMaterial({color:0xe8f8ff,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,8);
+    lensArc.scale.set(1.35,.62,1);lensArc.rotation.z=2.4;
+    var holeParticles=[];
+    for(var hp=0;hp<18;hp++){
+      var pa=hp*2.399,pr=34+(hp%6)*3.5;
+      var particle=mesh(open,new T.SphereGeometry(.75+(hp%3)*.28,6,5),new T.MeshBasicMaterial({color:hp%3===0?0xffe7a0:(hp%3===1?0x9cecff:0xff9b68),transparent:true,opacity:.88,blending:T.AdditiveBlending,depthWrite:false}),ex+Math.cos(pa)*pr,H-ey+Math.sin(pa)*pr*.34,9+(hp%4));
+      holeParticles.push({o:particle,a:pa,r:pr,s:.45+(hp%5)*.12,z:9+(hp%4)});
+    }
+    halo(open,ex,ey,112,0x9c75ff,.28);halo(open,ex,ey,76,0xffa45f,.22);
     /* Portal bloqueado: núcleo escuro e aro vermelho, mantendo a regra da chave. */
     var lockedCore=mesh(shut,new T.CircleGeometry(23,40),new T.MeshBasicMaterial({color:0x16070d,side:T.DoubleSide}),ex,H-ey,1);
     var lockedRing=mesh(shut,new T.TorusGeometry(31,3.5,10,Q.torus+8),new T.MeshBasicMaterial({color:0xff536f,transparent:true,opacity:.94,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,4);
     var lockedInner=mesh(shut,new T.TorusGeometry(19,1.6,8,Q.torus),new T.MeshBasicMaterial({color:0xff9aa9,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false}),ex,H-ey,5);
     halo(shut,ex,ey,88,0xff536f,.42);
-    add(open,function(o,game,t){whiteRing.rotation.z=t*.16;innerRing.rotation.z=-t*.28;accretion.rotation.z=-.22+t*.12;horizon.scale.setScalar(1+.025*Math.sin(t*2));});
+    add(open,function(o,game,t){
+      whiteRing.rotation.z=t*.16;innerRing.rotation.z=-t*.28;
+      accretion.rotation.z=-.28+t*.2;accretion2.rotation.z=.34-t*.14;
+      lensArc.rotation.z=2.4-t*.09;horizon.scale.setScalar(1+.035*Math.sin(t*2.2));
+      shadowRim.scale.setScalar(1+.018*Math.sin(t*1.7));
+      accretion.material.opacity=.68+.18*(.5+.5*Math.sin(t*3.1));
+      accretion2.material.opacity=.48+.2*(.5+.5*Math.cos(t*2.4));
+      holeParticles.forEach(function(p){var a=p.a+t*p.s,rr=p.r+Math.sin(t*2+p.a)*2;p.o.position.set(ex+Math.cos(a)*rr,H-ey+Math.sin(a)*rr*.34,p.z);});
+    });
     add(shut,function(o,game,t){lockedRing.rotation.z=t*.24;lockedInner.rotation.z=-t*.31;});
     add(open,function(o,game){var locked=L.hasKey&&!game.keyGot;open.visible=!locked;shut.visible=locked;});
     /* UPGRADE VISUAL 8.0 — cenário vivo, resposta cinematográfica e ecos */
@@ -698,8 +742,15 @@ function init() {
       add(stationRing,function(o,game,t){ringLight.rotation.z=-.12+Math.sin(t*.12)*.025;ringLight.material.opacity=.2+Math.sin(t*1.1)*.1;});
       /* Fragmentos cristalinos suspensos. */
       var shards=[];
-      for(var sh=0;sh<Q.shards;sh++){var sg=new T.Group();decor.add(sg);var size=3+(sh%5)*1.5;mesh(sg,new T.OctahedronGeometry(size,0),mat(sh%3?0x4abfff:0xe35cff,.55,.72),0,0,0);
-        var sx=45+(sh*137)%870,sy=55+(sh*83)%420,sz=-15-(sh%5)*12;at(sg,sx,sy,sz);sg.userData={x:sx,y:sy,z:sz,phase:sh*.71,speed:.35+(sh%4)*.12};shards.push(sg);}
+      for(var sh=0;sh<Q.shards;sh++){
+        var sg=new T.Group();decor.add(sg);var size=3+(sh%5)*1.5;
+        var shardColor=sh%4===0?0x8b65ff:(sh%4===1?0x35dfff:(sh%4===2?0x5df2c5:0xff79d6));
+        var shardMat=new T.MeshPhysicalMaterial({color:shardColor,metalness:.16,roughness:.12,clearcoat:1,clearcoatRoughness:.06,transparent:true,opacity:.88,emissive:shardColor,emissiveIntensity:.38,flatShading:true});
+        var mainShard=new T.Mesh(new T.OctahedronGeometry(size,0),shardMat);mainShard.scale.set(.78,1.8,.62);sg.add(mainShard);
+        var sideShard=new T.Mesh(new T.OctahedronGeometry(size*.48,0),shardMat);sideShard.position.set(size*.72,-size*.22,1);sideShard.scale.set(.72,1.35,.72);sideShard.rotation.z=.62;sg.add(sideShard);
+        var coreShard=new T.Mesh(new T.OctahedronGeometry(size*.24,0),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));coreShard.scale.set(.4,1.5,.4);coreShard.position.z=size*.55;sg.add(coreShard);
+        var sx=45+(sh*137)%870,sy=55+(sh*83)%420,sz=-15-(sh%5)*12;at(sg,sx,sy,sz);sg.userData={x:sx,y:sy,z:sz,phase:sh*.71,speed:.35+(sh%4)*.12};shards.push(sg);
+      }
       add(shards,function(arr,game,t){arr.forEach(function(o){var d=o.userData;o.position.y=H-(d.y+Math.sin(t*d.speed+d.phase)*10);o.position.x=d.x+Math.sin(t*.35+d.phase)*7;o.rotation.x=t*.35+d.phase;o.rotation.y=t*.55+d.phase;});});
       /* Partículas luminosas em suspensão. */
       var motes=[];
