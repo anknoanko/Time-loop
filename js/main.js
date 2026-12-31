@@ -1,6 +1,6 @@
 /* TIME LOOP - main.js
    COSMIC EXPLORER - NEBULA CINEMATIC EDITION
-   v6: joystick visível na zona preta inferior esquerda, por baixo do personagem e oposto ao salto.
+   v7: joystick visível no canto inferior esquerdo, por baixo do astronauta, funciona em 2D e 3D.
 */
 (function () {
 'use strict';
@@ -27,7 +27,6 @@ document.body.style.margin='0';document.body.style.overflow='hidden';document.bo
 function resize(){
   var screenW = Math.max(1, window.innerWidth);
   var screenH = Math.max(180, window.innerHeight);
-  // Math.min garante que o jogo cabe todo no ecrã sem cortar nada.
   var scale = Math.min(screenW / VW, screenH / VH);
   var cssW = VW * scale, cssH = VH * scale;
   var offsetX = (screenW - cssW) / 2;
@@ -137,7 +136,6 @@ function makeTouchBar(){
   touchBar.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();},true);
   touchBar.addEventListener('selectstart',function(e){e.preventDefault();e.stopPropagation();},true);
 
-  /* Joystick DOM invisível (capta toques na zona de 120px); o visual é desenhado no canvas */
   joystickBase=document.createElement('div');
   joystickBase.setAttribute('role','group');
   joystickBase.setAttribute('aria-label','Joystick de movimento');
@@ -187,7 +185,6 @@ function makeTouchBar(){
   joystickBase.addEventListener('lostpointercapture',joystickEnd);
   touchBar.appendChild(joystickBase);
 
-  /* Botões translúcidos (salto, reiniciar) */
   function add(label,control,wide){
     var b=document.createElement('button');
     b.type='button';
@@ -648,47 +645,32 @@ function drawKey(k){var x=k.x+12,y=k.y+10+Math.sin(time*4)*4;ctx.save();ctx.tran
 function drawOrb(o){var x=o.x+8,y=o.y+8+Math.sin(time*4+o.x)*3;ctx.save();ctx.translate(x,y);ctx.rotate(time*.7);ctx.shadowColor='#ffb17e';ctx.shadowBlur=20;ctx.fillStyle=gradient(-8,-9,16,18,[[0,'#fff0d2'],[.4,'#e5a276'],[1,'#8d526d']]);ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,-3);ctx.lineTo(6,5);ctx.lineTo(0,9);ctx.lineTo(-6,5);ctx.lineTo(-7,-3);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffe2bd';ctx.lineWidth=1;ctx.stroke();rect(-2,-5,2,6,'#fff');ctx.restore();ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#f0ad83';ctx.beginPath();ctx.ellipse(x,y,14,5,time*.6,0,Math.PI*2);ctx.stroke();ctx.restore();}
 function drawExit(ex,locked){var c=locked?'#ff7770':'#91e4c5',pulse=.72+Math.sin(time*4)*.22;ctx.save();ctx.shadowColor=c;ctx.shadowBlur=28;round(ex.x-8,ex.y-6,ex.w+16,ex.h+12,12,'#393044');ctx.restore();round(ex.x,ex.y,ex.w,ex.h,9,'#171b2d');outline(ex.x,ex.y,ex.w,ex.h,9,c,3);ctx.save();ctx.globalAlpha=pulse;ctx.shadowColor=c;ctx.shadowBlur=22;outline(ex.x+5,ex.y+5,ex.w-10,ex.h-10,7,c,2);ctx.restore();ctx.save();ctx.translate(ex.x+ex.w/2,ex.y+ex.h/2);ctx.rotate(time*.55);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,ex.w*.25,ex.h*.36,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,ex.w*.15,ex.h*.3,.8,0,Math.PI*2);ctx.stroke();ctx.restore();for(var i=0;i<5;i++){var yy=ex.y+8+(time*35+i*14)%Math.max(1,ex.h-16);line(ex.x+8,yy,ex.x+ex.w-8,yy,c);}for(var q=0;q<7;q++){var a=time*1.5+q*Math.PI*2/7,rr=ex.w*.31;circle(ex.x+ex.w/2+Math.cos(a)*rr,ex.y+ex.h/2+Math.sin(a)*rr,1.5,c);}text(locked?'×':'➜',ex.x+ex.w/2,ex.y+ex.h/2+9,24,c);}
 
-/* ===== JOYSTICK VISÍVEL NA ZONA PRETA INFERIOR ESQUERDA ===== */
+/* ===== JOYSTICK VISÍVEL DENTRO DO CANVAS (CANTO INFERIOR ESQUERDO) ===== */
 function drawJoystickOnCanvas(){
   if(!touchDevice) return;
-  var cr = canvas.getBoundingClientRect();
-  if(cr.width<=0 || cr.height<=0) return;
-
-  // Centro do joystick desenhado na zona preta abaixo do cenário, canto inferior esquerdo
-  var rad = 44; // raio confortável
-  var cx = 72;
-  var cy = VH + 62; // fica na faixa preta inferior (fora da área jogável, por baixo do astronauta)
-
+  // Dentro da área visível do canvas, perto do canto inferior esquerdo.
+  var rad = 34;
+  var cx = 44;
+  var cy = VH - 52;
   var active = joystickPointer !== null;
 
   ctx.save();
-  // Anel exterior
   ctx.beginPath();
   ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-  ctx.fillStyle = active ? 'rgba(80,180,255,0.14)' : 'rgba(80,180,255,0.08)';
+  ctx.fillStyle = active ? 'rgba(80,180,255,0.22)' : 'rgba(80,180,255,0.12)';
   ctx.fill();
-  ctx.strokeStyle = active ? 'rgba(150,230,255,0.90)' : 'rgba(130,200,255,0.55)';
+  ctx.strokeStyle = active ? 'rgba(160,235,255,0.95)' : 'rgba(130,200,255,0.65)';
   ctx.lineWidth = active ? 2.6 : 2;
   ctx.stroke();
 
-  // Cruz direcional discreta
-  var cross = rad * 0.32;
-  ctx.strokeStyle = active ? 'rgba(160,230,255,0.75)' : 'rgba(130,200,255,0.35)';
-  ctx.lineWidth = 1.4;
+  var cross = rad * 0.35;
+  ctx.strokeStyle = active ? 'rgba(180,240,255,0.85)' : 'rgba(130,200,255,0.45)';
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.moveTo(cx - cross, cy); ctx.lineTo(cx + cross, cy);
   ctx.moveTo(cx, cy - cross); ctx.lineTo(cx, cy + cross);
   ctx.stroke();
 
-  // Pequenas setas ◀ ▶ nas laterais para identificar direção
-  ctx.fillStyle = active ? 'rgba(190,240,255,0.85)' : 'rgba(140,210,255,0.55)';
-  ctx.font = 'bold 12px monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('◀', cx - rad + 10, cy);
-  ctx.fillText('▶', cx + rad - 10, cy);
-
-  // Thumb (bolinha que se desloca com o arrastar)
   var tx = cx + moveAxis * rad * 0.55;
   var thumbR = rad * 0.42;
   ctx.beginPath();
@@ -706,12 +688,10 @@ function drawJoystickOnCanvas(){
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
-  // Brilho interior no thumb
   ctx.beginPath();
   ctx.arc(tx - thumbR*0.28, cy - thumbR*0.28, thumbR*0.26, 0, Math.PI*2);
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.fill();
-
   ctx.restore();
 }
 
@@ -765,17 +745,17 @@ function drawLevel2D(){
   (L.doors||[]).forEach(drawDoor);(L.plates||[]).forEach(drawPlate);(L.switches||[]).forEach(drawSwitch);(L.lasers||[]).forEach(drawLaser);
   if(L.key&&!L.key.got)drawKey(L.key);(L.orbs||[]).forEach(function(o){if(!o.got)drawOrb(o);});
   if(L.exit)drawExit(L.exit,L.hasKey&&!game.keyGot);
-  drawJoystickOnCanvas();
   (game.ghosts||[]).forEach(drawGhost);
   if(game.player){var pl=game.player;ctx.save();ctx.globalAlpha=.16+.07*Math.sin(time*5);ctx.shadowColor='#65eaff';ctx.shadowBlur=22;ellipse(pl.x+pl.w/2,pl.y+pl.h*.58,pl.w*.85,pl.h*.68,'#45cfff');ctx.restore();drawFigure(pl,1,true);}
   drawEchoFeedback();
   if(game.player&&Math.abs(game.player.vx)>2){var p=game.player;ctx.save();ctx.globalAlpha=.4;for(var t=0;t<3;t++)glow(p.x-(p.vx>0?8+t*7:-p.w+8+t*7),p.y+10+t*6,7,2,t%2?'#d79b82':'#9ce5d0',7);ctx.restore();}
   if(ring){ctx.save();ctx.globalAlpha=Math.max(0,1-ring.t/.9);ctx.strokeStyle='#62f3ff';ctx.lineWidth=4;ctx.shadowColor='#62f3ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*430,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(ring.x,ring.y,ring.t*310,0,Math.PI*2);ctx.stroke();ctx.restore();}
   drawParticles();if(flash>0){ctx.globalAlpha=flash*.3;rect(0,0,VW,VH,flashCol);ctx.globalAlpha=1;}
+  drawJoystickOnCanvas();
   drawHUD();
 }
 function drawLevel(){
-  if(window.TL3D&&TL3D.ready){TL3D.render(game,time);drawHUD();}
+  if(window.TL3D&&TL3D.ready){TL3D.render(game,time);drawJoystickOnCanvas();drawHUD();}
   else {if(window.TL3D&&TL3D.show)TL3D.show(false);drawLevel2D();}
 }
 function drawHUD(){
