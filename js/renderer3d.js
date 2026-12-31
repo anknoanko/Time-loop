@@ -90,9 +90,29 @@ function init() {
     /* Pequeno enxame de estrelas brilhantes e aglomerados, para escala astronómica. */
     for(var cl=0;cl<7;cl++){var cx=55+cl*137,cy=42+(cl*71)%420;radial(x,cx,cy,34,'rgba(130,167,255,.09)','rgba(130,167,255,0)');for(var cs=0;cs<18;cs++){var aa=cs*2.399,rr=5+(cs%6)*4;x.fillStyle='rgba(230,239,255,'+(.18+(cs%5)*.1)+')';x.fillRect(cx+Math.cos(aa)*rr,cy+Math.sin(aa)*rr,cs%7===0?2:1,cs%7===0?2:1);}}
   });
-  scene.background=bg;
-  /* CAMADAS ATMOSFÉRICAS — parallax lento para dar profundidade sem mover a física. */
-  var parallax=new T.Group();scene.add(parallax);
+  /* FUNDO NOVO: imagem cinematográfica externa em js/fundo.jpg.
+     A textura procedural anterior fica como fallback caso a imagem não carregue. */
+  scene.background=new T.Color(0x050817);
+  var bgPlane=new T.Mesh(
+    new T.PlaneGeometry(1100,620),
+    new T.MeshBasicMaterial({map:bg,transparent:false,depthWrite:false,depthTest:true,toneMapped:false})
+  );
+  bgPlane.position.set(W/2,H/2,-500);
+  bgPlane.renderOrder=-1000;
+  bgPlane.frustumCulled=false;
+  scene.add(bgPlane);
+  var bgTextureLoader=new T.TextureLoader();
+  bgTextureLoader.load('js/fundo.jpg',function(texture){
+    if(T.SRGBColorSpace)texture.colorSpace=T.SRGBColorSpace;
+    texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    var oldMap=bgPlane.material.map;
+    bgPlane.material.map=texture;
+    bgPlane.material.needsUpdate=true;
+    if(oldMap && oldMap!==texture)oldMap.dispose();
+  },undefined,function(error){console.warn('TIME LOOP: js/fundo.jpg não carregou; a usar fundo procedural.',error);});
+  /* As camadas procedurais antigas ficam desligadas: a nova imagem já contém
+     nebulosa, asteroides, planeta e estação. O movimento subtil é aplicado à imagem. */
+  var parallax=new T.Group();parallax.visible=false;scene.add(parallax);
   function parallaxTex(kind){return canvasTex(1100,H,function(x){
     if(kind===0){
       /* Nebulosa distante em camada lenta. */
@@ -614,7 +634,12 @@ function init() {
   api.render=function(game,t){
     if(!game)return;
     if(level!==game.level){build(game.level);}
-    if(parallax.children.length>1){parallax.children[0].position.x=480+Math.sin(t*.11)*10;parallax.children[1].position.x=480-Math.sin(t*.17)*17;}
+    /* Movimento cinematográfico muito subtil do fundo, sem tocar na física. */
+    bgPlane.position.x=W/2+Math.sin(t*.045)*5;
+    bgPlane.position.y=H/2+Math.cos(t*.038)*3;
+    bgPlane.rotation.z=Math.sin(t*.025)*.0015;
+    var bgScale=1.045+Math.sin(t*.035)*.004;
+    bgPlane.scale.set(bgScale,bgScale,1);
     items.forEach(function(f){f(game,t);});
     /* O core suporta até 10 ecos. Todos são desenhados: nenhum é escondido por qualidade gráfica. */
     while(ghosts.length<game.ghosts.length)ghosts.push(astronaut(true));
