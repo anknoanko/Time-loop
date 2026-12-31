@@ -1,5 +1,16 @@
 /* TIME LOOP - ajustes.js: carrega main.js já com as melhorias */
 (function () {
+  /* Botões: setas juntas à esquerda, salto grande à direita, fundo transparente */
+  var css = document.createElement('style');
+  var b = '#time-loop-touchbar button';
+  css.textContent =
+    '#time-loop-touchbar{background:transparent!important;border:0!important;pointer-events:none!important;' +
+    'height:84px!important;padding:0 10px 8px!important;gap:10px!important;justify-content:flex-start!important;align-items:flex-end!important}' +
+    b + '{pointer-events:auto!important;order:5;flex:0 0 52px!important;min-width:0!important;height:52px!important;opacity:.75}' +
+    b + '[aria-label="left"],' + b + '[aria-label="right"]{order:1;flex:0 0 72px!important;height:68px!important}' +
+    b + '[aria-label="right"]{order:2;margin-right:auto!important}' +
+    b + '[aria-label="jump"]{order:9;flex:0 0 86px!important;height:80px!important;font-size:34px!important}';
+  document.head.appendChild(css);
   function correr(codigo) {
     var s = document.createElement('script');
     s.textContent = codigo;
@@ -41,6 +52,11 @@
         "var est=stats.loops<=need?3:(stats.loops<=need+2?2:1);" +
         "text('★★★'.slice(0,est)+'☆☆☆'.slice(0,3-est),VW/2,254,32,'#ffd66b');";
     });
+    /* 5. Ecrã maior e topo arrumado */
+    c = c.replace('barH=(touchDevice?(full?72:96):0)', 'barH=(touchDevice?44:0)');
+    c = c.replace('var hx=VW-220;', 'var hx=VW-265;');
+    c = c.replace('x=(VW-w)/2,y=116;', 'x=(VW-w)/2,y=54;');
+    c = c.replace('if(tutorialTipTime<=0||!tutorialTip)return;', 'if(tutorialTipTime<=0||!tutorialTip||(stats.loops===0&&game.loopT<6))return;');
     correr(c);
   }).catch(original);
 })();
