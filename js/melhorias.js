@@ -445,3 +445,46 @@
   }
   desenhar();
 })();
+/* ===== FIX TOUCH JOYSTICK (TIME LOOP) =====
+   Garante que o joystick e a barra recebem os toques no telemóvel,
+   mesmo depois de o melhorias.js reescrever os estilos. */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+
+  function fixTouch() {
+    var barra = document.getElementById('time-loop-touchbar');
+    var j = document.querySelector('[aria-label="Joystick de movimento"]');
+    if (!barra || !j) return;
+
+    // A barra e o joystick nunca podem fazer scroll da página.
+    barra.style.touchAction = 'none';
+    barra.style.pointerEvents = 'auto';
+    barra.style.userSelect = 'none';
+    j.style.touchAction = 'none';
+    j.style.pointerEvents = 'auto';
+    j.style.zIndex = '50';
+    j.style.position = 'relative';
+
+    // Os filhos (track/thumb) não podem intercetar o toque.
+    var kids = j.querySelectorAll('*');
+    for (var i = 0; i < kids.length; i++) {
+      kids[i].style.touchAction = 'none';
+      kids[i].style.pointerEvents = 'none';
+    }
+
+    // Os botões da barra também precisam de receber toques.
+    var btns = barra.querySelectorAll('button');
+    for (var b = 0; b < btns.length; b++) {
+      btns[b].style.touchAction = 'none';
+      btns[b].style.pointerEvents = 'auto';
+    }
+  }
+
+  // Aplica agora e sempre que o layout mudar.
+  fixTouch();
+  setInterval(fixTouch, 400);
+  window.addEventListener('resize', fixTouch);
+  window.addEventListener('orientationchange', fixTouch);
+  window.addEventListener('tl-room-restarted', fixTouch);
+})();
