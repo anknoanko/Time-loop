@@ -1,61 +1,56 @@
-/* TIME LOOP - melhorias.js CORRIGIDO
-   Carregar depois de core.js e levels.js e antes de main.js.
-   Mantém sons, textos, níveis, perigos e sombras.
-   Corrige a organização repetida da touchbar, que podia interromper toques. */
+/* TIME LOOP - melhorias.js | CONSOLIDADO 20.0
+   Sons, textos, níveis, perigos adicionais, ecos/trails e touchbar.
+   Mantém o motor determinístico original; não reescreve física nem colisões.
+   Usa dois wrappers encadeados: perigos e gestão visual/eventos das sombras. */
 (function () {
   'use strict';
   var Core = window.TLCore;
   if (!Core) return;
 
-  function som(n) { if (window.AudioSys) window.AudioSys.sfx(n); }
-
-  /* Sons de salto, placa, interruptor e cristal */
-  var passo = Core.stepGame;
-  Core.stepGame = function (g, input) {
-    var p = g.player, saltos = p.jumpsUsed, cristais = g.orbsGot;
-    var placas = g.level.plates.map(function (x) { return !!x.pressed; });
-    var interruptores = g.level.switches.map(function (s) { return g.groups[s.g] > 1; });
-    var ev = passo(g, input);
-    if (g.player === p && p.jumpsUsed > saltos) som('jump');
-    if (g.orbsGot > cristais) som('orb');
-    if (g.level.plates.some(function (x, i) { return x.pressed && !placas[i]; })) som('plate');
-    if (g.level.switches.some(function (s, i) { return g.groups[s.g] > 1 && !interruptores[i]; })) som('switch');
-    return ev;
-  };
-
-  /* Textos que não batiam certo com os níveis */
+  /* Textos: substituição limitada às mensagens conhecidas do jogo. */
   var textos = {
     'Usa as setas para te moveres e S para saltar.': '◀ ▶ para andar, ↑ para saltar. Toca 2x: salto duplo.',
     'O teu eco pode manter o botão pressionado.': 'As placas só funcionam com sombras, não contigo.',
     'EXPERIMENTA: passa pelo botão e deixa a tua sombra repetir esse percurso.': 'EXPERIMENTA: toca ↑ duas vezes para o salto duplo.'
   };
-  if (typeof CanvasRenderingContext2D !== 'undefined') {
+  if (typeof CanvasRenderingContext2D !== 'undefined' &&
+      !CanvasRenderingContext2D.prototype._tlTextPatched) {
     var escrever = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (s, x, y, max) {
-      var t = textos[s] || s;
-      if (max === undefined) escrever.call(this, t, x, y);
-      else escrever.call(this, t, x, y, max);
+    CanvasRenderingContext2D.prototype.fillText = function (valor, x, y, max) {
+      var texto = textos[valor] || valor;
+      if (max === undefined) escrever.call(this, texto, x, y);
+      else escrever.call(this, texto, x, y, max);
     };
+    CanvasRenderingContext2D.prototype._tlTextPatched = true;
   }
 
-  /* Botão para ligar e desligar a música a qualquer momento */
-  var bMusica = document.createElement('button');
-  bMusica.type = 'button';
-  bMusica.textContent = '♪';
-  bMusica.style.cssText = 'position:fixed;right:62px;top:10px;width:40px;height:40px;z-index:10000;' +
-    'border-radius:50%;border:2px solid #65eaff;background:#142d4b;color:#fff;font:bold 20px monospace;';
-  bMusica.addEventListener('click', function () {
-    var s = window.save;
-    if (!s || !s.opts) return;
-    s.opts.music = !s.opts.music;
-    bMusica.style.opacity = s.opts.music ? '1' : '0.4';
-    if (window.AudioSys) {
-      if (s.opts.music) window.AudioSys.startMusic(); else window.AudioSys.stopMusic();
-    }
-    try { localStorage.setItem('timeloop_save', JSON.stringify(s)); } catch (e) {}
-    bMusica.blur();
-  });
-  document.body.appendChild(bMusica);
+  /* Botão de música: estado inicial sincronizado e clique sem interferir nos controlos. */
+  if (typeof document !== 'undefined' && !document.getElementById('tl-music-toggle')) {
+    var bMusica = document.createElement('button');
+    bMusica.id = 'tl-music-toggle';
+    bMusica.type = 'button';
+    bMusica.textContent = '♪';
+    bMusica.setAttribute('aria-label', 'Ligar ou desligar música');
+    bMusica.style.cssText =
+      'position:fixed;right:62px;top:10px;width:40px;height:40px;z-index:10000;' +
+      'border-radius:50%;border:2px solid #d9b477;background:#282235;color:#fff;' +
+      'font:bold 20px monospace;cursor:pointer;touch-action:manipulation;';
+    bMusica.addEventListener('click', function () {
+      var save = window.save;
+      if (!save || !save.opts) return;
+      save.opts.music = !save.opts.music;
+      bMusica.style.opacity = save.opts.music ? '1' : '0.42';
+      if (window.AudioSys) {
+        try {
+          if (save.opts.music && typeof window.AudioSys.startMusic === 'function') window.AudioSys.startMusic();
+          else if (!save.opts.music && typeof window.AudioSys.stopMusic === 'function') window.AudioSys.stopMusic();
+        } catch (e) { console.warn('TIME LOOP: não foi possível alterar a música.', e); }
+      }
+      try { localStorage.setItem('timeloop_save', JSON.stringify(save)); } catch (e) {}
+      bMusica.blur();
+    });
+    document.body.appendChild(bMusica);
+  }
 })();
 
 /* Correções de níveis */
@@ -63,9 +58,9 @@
   'use strict';
   var N = window.TLLevels && window.TLLevels.LEVELS;
   if (!N) return;
-  if (N[9] && N[9].plates[0]) N[9].plates[0].c = 15;
-  if (N[19] && N[19].plates[1]) N[19].plates[1].c = 13;
-  if (N[19] && N[19].plates[2]) N[19].plates[2].c = 20;
+  if (N[9] && N[9].plates && N[9].plates[0]) N[9].plates[0].c = 15;
+  if (N[19] && N[19].plates && N[19].plates[1]) N[19].plates[1].c = 13;
+  if (N[19] && N[19].plates && N[19].plates[2]) N[19].plates[2].c = 20;
   if (N[13] && N[13].hint) N[13].hint = N[13].hint.replace('e o barreira', 'e uma barreira');
 })();
 
@@ -77,8 +72,8 @@
   if (!N) return;
   N.forEach(function (n, i) {
     var t = i < 2 ? 12 : i < 6 ? 11 : 9.5;
-    if (n.movers) t = 12;
-    if (n.elevators) t = 13;
+    if (n.movers && n.movers.length) t = 12;
+    if (n.elevators && n.elevators.length) t = 13;
     if (i === 19) t = 14;
     n.loopTime = t + EXTRA;
   });
@@ -90,14 +85,23 @@
   var N = window.TLLevels && window.TLLevels.LEVELS;
   if (!N) return;
   function chao(buracos) {
-    var r = [], c = 0;
-    buracos.forEach(function (b) { r.push([c, 16, b[0] - c, 1]); c = b[1] + 1; });
-    r.push([c, 16, 30 - c, 1]);
+    var r = [], cursor = 0;
+    (buracos || []).slice().sort(function (a, b) { return a[0] - b[0]; }).forEach(function (gap) {
+      var inicio = Math.max(0, Math.min(30, gap[0]));
+      var fim = Math.max(inicio - 1, Math.min(29, gap[1]));
+      if (inicio > cursor) r.push([cursor, 16, inicio - cursor, 1]);
+      cursor = Math.max(cursor, fim + 1);
+    });
+    if (cursor < 30) r.push([cursor, 16, 30 - cursor, 1]);
     return r;
   }
-  function porta(c, g) { return { c: c, r: 0, h: 17, g: g }; }
-  function placa(c, r, g) { return { c: c, r: r, g: g, echoOnly: true }; }
-  function sala(i, d) { d.spawn = [1, 15]; d.exit = [27, 16]; N[i] = d; }
+  function porta(c, g) { return { c: c, r: 0, h: 17, g: g || 0 }; }
+  function placa(c, r, g) { return { c: c, r: r, g: g || 0, echoOnly: true }; }
+  function sala(i, d) {
+    d.spawn = d.spawn || [1, 15];
+    d.exit = d.exit || [27, 16];
+    N[i] = d;
+  }
   sala(1, { name: 'Abismos', hint: 'Fossos largos: usa o salto duplo no momento certo.', loopTime: 12,
     solids: chao([[5, 9], [14, 19], [23, 24]]).concat([[11, 13, 2, 1], [20, 12, 2, 1]]),
     orbs: [[7, 11], [17, 10], [21, 10]] });
@@ -124,8 +128,10 @@
     8: { lasers: [{ x: 368, amp: 30, vel: 2.5 }], aliens: [{ x: 780, cada: 1.8 }] }
   };
   function perigos(g) {
-    var i = window.TLLevels.LEVELS.findIndex(function (n) { return n && n.name === g.level.name; });
-    return SALAS[i];
+    var levels = window.TLLevels && window.TLLevels.LEVELS;
+    if (!levels || !g || !g.level) return null;
+    var i = levels.findIndex(function (n) { return n && n.name === g.level.name; });
+    return SALAS[i] || null;
   }
   function zonas(P, t) {
     var z = [];
@@ -147,7 +153,7 @@
       atingido = zonas(P, g.loopT).some(function (z) { return Core.rectsOverlap(g.player, z); });
       if (atingido) g.loopT = g.level.loopTime;
     }
-    var ev = passo(g, input);
+    var ev = passo(g, input) || { died: false, loopReset: false, win: false };
     if (atingido) ev.died = true;
     atual = g; quando = Date.now();
     return ev;
@@ -156,8 +162,9 @@
   if (typeof document === 'undefined') return;
   window.addEventListener('tl-room-restarted', function () { atual = null; quando = 0; });
   var cv = document.createElement('canvas'), x = cv.getContext('2d');
+  if (!x) return;
   cv.width = 960; cv.height = 544;
-  cv.style.cssText = 'position:absolute;z-index:2;pointer-events:none';
+  cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2;pointer-events:none';
   document.body.appendChild(cv);
   function oval(cx, cy, rx, ry, cor) {
     x.fillStyle = cor; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.29); x.fill();
@@ -168,8 +175,9 @@
     var base = document.getElementById('game');
     var P = atual && Date.now() - quando < 300 && perigos(atual);
     if (!P || !base) return;
-    cv.style.left = base.style.left; cv.style.top = base.style.top;
-    cv.style.width = base.style.width; cv.style.height = base.style.height;
+    var rect = base.getBoundingClientRect();
+    cv.style.left = rect.left + 'px'; cv.style.top = rect.top + 'px';
+    cv.style.width = rect.width + 'px'; cv.style.height = rect.height + 'px';
     var t = atual.loopT;
     (P.aliens || []).forEach(function (a) {
       var y = 478 + Math.sin(t * 4) * 3;
@@ -204,12 +212,45 @@
   var Core = window.TLCore;
   if (!Core) return;
   var passo = Core.stepGame, jogo = null, caminhos = [], agora = [], quando = 0;
+  function som(nome) {
+    if (!window.AudioSys || typeof window.AudioSys.sfx !== 'function') return;
+    if (window.save && window.save.opts && window.save.opts.sound === false) return;
+    try { window.AudioSys.sfx(nome); } catch (e) {}
+  }
   Core.stepGame = function (g, input) {
     if (g !== jogo) { jogo = g; caminhos = []; agora = []; }
-    if (g.tick % 4 === 0) agora.push([g.player.x + 10, g.player.y + 14]);
+
+    /* Captura eventos antes do passo. O wrapper de perigos está por dentro,
+       por isso recebemos também ev.died quando um perigo adicional atinge o jogador. */
+    var jogadorAntes = g.player;
+    var saltosAntes = jogadorAntes.jumpsUsed;
+    var orbesAntes = g.orbsGot;
+    var chaveAntes = !!g.keyGot;
+    var placasAntes = g.level.plates.map(function (p) { return !!p.pressed; });
+    var gruposAntes = {};
+    g.level.switches.forEach(function (sw) { gruposAntes[sw.g] = (g.groups[sw.g] || 0) > 1; });
+
+    if (g.tick % 4 === 0 && agora.length < 260) agora.push([g.player.x + 10, g.player.y + 14]);
     var antes = g.rec.length;
-    var ev = passo(g, input);
+    var ev = passo(g, input) || { died: false, loopReset: false, win: false };
     quando = Date.now();
+
+    if (g.player === jogadorAntes && jogadorAntes.jumpsUsed > saltosAntes) som('jump');
+    if (g.orbsGot > orbesAntes) som('orb');
+    if (!chaveAntes && g.keyGot) som('key');
+    g.level.plates.forEach(function (p, i) {
+      if (p.pressed && !placasAntes[i]) som('plate');
+    });
+    g.level.switches.forEach(function (sw) {
+      if ((g.groups[sw.g] || 0) > 1 && !gruposAntes[sw.g]) {
+        gruposAntes[sw.g] = true;
+        som('switch');
+      }
+    });
+    if (ev.died) som('death');
+    else if (ev.loopReset) som('reset');
+    if (ev.win) som('win');
+
     if (ev.loopReset) {
       if (antes >= 4) caminhos.push(agora);
       if (g.ghosts.length) caminhos = caminhos.slice(-g.ghosts.length);
@@ -325,8 +366,9 @@
   }
 
   var cv = document.createElement('canvas'), x = cv.getContext('2d');
+  if (!x) return;
   cv.width = 960; cv.height = 544;
-  cv.style.cssText = 'position:absolute;z-index:2;pointer-events:none';
+  cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2;pointer-events:none';
   document.body.appendChild(cv);
   var cores = ['#8fffea', '#ffd66b', '#ff8ad8', '#9db4ff'];
   function desenhar() {
@@ -338,8 +380,9 @@
     apagar.style.display = ativo && jogo.ghosts && jogo.ghosts.length ? 'flex' : 'none';
     reiniciar.style.display = ativo ? 'flex' : 'none';
     if (!ativo) return;
-    cv.style.left = base.style.left; cv.style.top = base.style.top;
-    cv.style.width = base.style.width; cv.style.height = base.style.height;
+    var rect = base.getBoundingClientRect();
+    cv.style.left = rect.left + 'px'; cv.style.top = rect.top + 'px';
+    cv.style.width = rect.width + 'px'; cv.style.height = rect.height + 'px';
 
     caminhos.forEach(function (c, i) {
       if (!c.length) return;
