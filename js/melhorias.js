@@ -308,24 +308,20 @@
   });
   document.body.appendChild(reiniciar);
 
-  /* Organiza a barra apenas quando aparece ou é substituída.
-     Nunca faz appendChild em cada frame: isso evita interromper pointerdown/up. */
+  /* Layout tátil: joystick sempre à esquerda; ações agrupadas à direita.
+     O joystick não pode ser reordenado para o grupo de botões. */
   var barraConfigurada = null;
   var ordemConfigurada = null;
   function encaixarBotoesNaBarra() {
     var barra = document.getElementById('time-loop-touchbar');
     if (!barra) { barraConfigurada = null; ordemConfigurada = null; return false; }
 
+    var joystick = barra.querySelector('[aria-label="Joystick de movimento"]');
     var resetCiclo = barra.querySelector('button[aria-label="rst"]');
     var salto = barra.querySelector('button[aria-label="jump"]');
-    var esquerda = barra.querySelector('button[aria-label="left"]') || barra.querySelector('button[aria-label="left-btn"]');
-    var direita = barra.querySelector('button[aria-label="right"]') || barra.querySelector('button[aria-label="right-btn"]');
-    if (!resetCiclo || !salto) return false;
+    if (!joystick || !resetCiclo || !salto) return false;
 
-    var ordem = [];
-    if (esquerda) ordem.push(esquerda);
-    if (direita) ordem.push(direita);
-    ordem.push(apagar, reiniciar, resetCiclo, salto);
+    var ordem = [joystick, apagar, reiniciar, resetCiclo, salto];
     var mudou = barra !== barraConfigurada || !ordemConfigurada;
     if (!mudou) {
       for (var q = 0; q < ordem.length; q++) {
@@ -333,9 +329,15 @@
       }
     }
     if (mudou) {
-      barra.style.gap = '5px';
-      barra.style.paddingLeft = '8px';
-      barra.style.paddingRight = '8px';
+      barra.style.display = 'flex';
+      barra.style.flexDirection = 'row';
+      barra.style.flexWrap = 'nowrap';
+      barra.style.alignItems = 'center';
+      barra.style.justifyContent = 'flex-start';
+      barra.style.boxSizing = 'border-box';
+      barra.style.gap = '6px';
+      barra.style.paddingLeft = '10px';
+      barra.style.paddingRight = '10px';
       ordem.forEach(function (el, i) {
         if (barra.children[i] !== el) barra.insertBefore(el, barra.children[i] || null);
       });
@@ -343,25 +345,33 @@
       ordemConfigurada = ordem.slice();
     }
 
-    /* Estilos são aplicados só uma vez por elemento/barra. */
-    if (barra.getAttribute('data-tl-layout') !== '1') {
-      ordem.forEach(function (botao) {
-        var movimento = (esquerda && botao === esquerda) || (direita && botao === direita);
-        var largo = botao === resetCiclo || botao === apagar || botao === reiniciar;
-        var w = movimento ? '42px' : (largo ? '46px' : '48px');
-        botao.style.height = '46px';
-        botao.style.borderRadius = '13px';
-        botao.style.minWidth = w;
-        botao.style.width = w;
-        botao.style.flex = '0 0 ' + w;
-        botao.style.maxWidth = '48px';
-        botao.style.boxSizing = 'border-box';
-        botao.style.touchAction = 'manipulation';
-        if (botao === reiniciar) botao.style.fontSize = '18px';
-        else if (botao === apagar) botao.style.fontSize = '22px';
-      });
-      barra.setAttribute('data-tl-layout', '1');
-    }
+    /* Larguras fixas impedem que os controlos se sobreponham ou encolham. */
+    joystick.style.position = 'relative';
+    joystick.style.order = '0';
+    joystick.style.flex = '0 0 82px';
+    joystick.style.width = '82px';
+    joystick.style.minWidth = '82px';
+    joystick.style.maxWidth = '82px';
+    joystick.style.margin = '0';
+    joystick.style.height = '68px';
+
+    [apagar, reiniciar, resetCiclo, salto].forEach(function (botao) {
+      botao.style.position = 'relative';
+      botao.style.order = '0';
+      botao.style.display = botao === apagar ? botao.style.display : 'flex';
+      botao.style.boxSizing = 'border-box';
+      botao.style.flex = '0 0 44px';
+      botao.style.width = '44px';
+      botao.style.minWidth = '44px';
+      botao.style.maxWidth = '44px';
+      botao.style.height = '48px';
+      botao.style.padding = '2px';
+      botao.style.marginTop = '0';
+      botao.style.marginBottom = '0';
+      botao.style.borderRadius = '13px';
+      botao.style.touchAction = 'none';
+    });
+    apagar.style.marginLeft = 'auto';
     return true;
   }
 
