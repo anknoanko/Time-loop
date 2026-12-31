@@ -1,6 +1,6 @@
 /* TIME LOOP - main.js
    COSMIC EXPLORER - NEBULA CINEMATIC EDITION
-   v3: ecrã inteiro + joystick desenhado no canvas por baixo do astronauta.
+   v4: tamanho equilibrado (cabe todo sem cortar) + joystick no canvas por baixo do astronauta.
 */
 (function () {
 'use strict';
@@ -25,55 +25,60 @@ canvas.style.touchAction='none'; canvas.style.webkitTapHighlightColor='transpare
 document.body.style.margin='0';document.body.style.overflow='hidden';document.body.style.background='#030615';
 
 function resize(){
-  // Ecrã inteiro: usa max para preencher todo o viewport (corte mínimo nas bordas).
-  var screenW=Math.max(1,window.innerWidth);
-  var screenH=Math.max(180,window.innerHeight);
-  var scale=Math.max(screenW/VW,screenH/VH);
-  var cssW=VW*scale, cssH=VH*scale;
-  var offsetX=(screenW-cssW)/2;
-  var offsetY=(screenH-cssH)/2;
+  var screenW = Math.max(1, window.innerWidth);
+  var screenH = Math.max(180, window.innerHeight);
+  // Math.min garante que o jogo cabe todo no ecrã sem cortar nada.
+  var scale = Math.min(screenW / VW, screenH / VH);
+  var cssW = VW * scale, cssH = VH * scale;
+  var offsetX = (screenW - cssW) / 2;
+  var offsetY = (screenH - cssH) / 2;
 
-  canvas.style.position='absolute';
-  canvas.style.transform='none';
-  canvas.style.left=offsetX+'px';
-  canvas.style.top=offsetY+'px';
-  canvas.style.width=cssW+'px';
-  canvas.style.height=cssH+'px';
-  canvas.width=Math.max(1,Math.round(cssW*DPR));
-  canvas.height=Math.max(1,Math.round(cssH*DPR));
-  SCALEX=canvas.width/VW;
-  SCALEY=canvas.height/VH;
+  document.body.style.background = '#030615';
 
-  if(window.TL3D&&TL3D.ready){
-    TL3D.resize(offsetX,offsetY,cssW,cssH);
+  canvas.style.position = 'absolute';
+  canvas.style.transform = 'none';
+  canvas.style.left = offsetX + 'px';
+  canvas.style.top = offsetY + 'px';
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  canvas.width = Math.max(1, Math.round(cssW * DPR));
+  canvas.height = Math.max(1, Math.round(cssH * DPR));
+  SCALEX = canvas.width / VW;
+  SCALEY = canvas.height / VH;
+
+  if (window.TL3D && TL3D.ready) {
+    TL3D.resize(offsetX, offsetY, cssW, cssH);
   }
-  if(touchBar){
-    touchBar.style.height='auto';
-    touchBar.style.background='transparent';
-    touchBar.style.borderTop='none';
-    touchBar.style.boxShadow='none';
-    touchBar.style.padding='0 14px calc(14px + env(safe-area-inset-bottom)) 14px';
-    touchBar.style.gap='6px';
+
+  if (touchBar) {
+    touchBar.style.height = 'auto';
+    touchBar.style.background = 'transparent';
+    touchBar.style.borderTop = 'none';
+    touchBar.style.boxShadow = 'none';
+    touchBar.style.padding = '0 14px calc(14px + env(safe-area-inset-bottom)) 14px';
+    touchBar.style.gap = '6px';
     touchButtons.forEach(function(b){
-      b.style.height='50px';
-      b.style.minWidth='50px';
-      b.style.width='50px';
-      b.style.maxWidth='50px';
-      b.style.flex='0 0 50px';
-      b.style.borderRadius='14px';
-      b.style.fontSize='21px';
+      b.style.height = '50px';
+      b.style.minWidth = '50px';
+      b.style.width = '50px';
+      b.style.maxWidth = '50px';
+      b.style.flex = '0 0 50px';
+      b.style.borderRadius = '14px';
+      b.style.fontSize = '21px';
     });
-    if(joystickBase){
-      joystickBase.style.width='120px';
-      joystickBase.style.height='120px';
-      joystickBase.style.minWidth='120px';
-      joystickBase.style.maxWidth='120px';
+    if (joystickBase) {
+      joystickBase.style.width = '120px';
+      joystickBase.style.height = '120px';
+      joystickBase.style.minWidth = '120px';
+      joystickBase.style.maxWidth = '120px';
     }
   }
 }
 window.addEventListener('resize',resize);
-document.addEventListener('fullscreenchange',resize);document.addEventListener('webkitfullscreenchange',resize);
+document.addEventListener('fullscreenchange',resize);
+document.addEventListener('webkitfullscreenchange',resize);
 resize();
+
 function point(e){var r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*VW,y:(e.clientY-r.top)/r.height*VH};}
 
 var save={unlocked:1,opts:{sound:true,music:true}};
@@ -656,14 +661,12 @@ function drawJoystickOnCanvas(){
   var cx = sx + sw/2, cy = sy + sh/2, rad = sw/2;
 
   ctx.save();
-  // Anel exterior translúcido
   ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI*2);
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.55)';
   ctx.lineWidth = 2;
   ctx.stroke();
-  // Thumb
   var tx = cx + moveAxis * rad * 0.55;
   ctx.beginPath(); ctx.arc(tx, cy, rad*0.32, 0, Math.PI*2);
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
