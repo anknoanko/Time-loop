@@ -1,13 +1,11 @@
-/* TIME LOOP - melhorias.js | CONSOLIDADO 20.0
-   Sons, textos, níveis, perigos adicionais, ecos/trails e touchbar.
-   Mantém o motor determinístico original; não reescreve física nem colisões.
-   Usa dois wrappers encadeados: perigos e gestão visual/eventos das sombras. */
+/* TIME LOOP - melhorias.js | CONSOLIDADO 21.0 (LIMPO)
+   Sons, textos, níveis, perigos adicionais, ecos/trails e encaixe de botões.
+   Os estilos visuais da touchbar agora vêm exclusivamente de css/style.css. */
 (function () {
   'use strict';
   var Core = window.TLCore;
   if (!Core) return;
 
-  /* Textos: substituição limitada às mensagens conhecidas do jogo. */
   var textos = {
     'Usa as setas para te moveres e S para saltar.': '◀ ▶ para andar, ↑ para saltar. Toca 2x: salto duplo.',
     'O teu eco pode manter o botão pressionado.': 'As placas só funcionam com sombras, não contigo.',
@@ -24,17 +22,12 @@
     CanvasRenderingContext2D.prototype._tlTextPatched = true;
   }
 
-  /* Botão de música: estado inicial sincronizado e clique sem interferir nos controlos. */
   if (typeof document !== 'undefined' && !document.getElementById('tl-music-toggle')) {
     var bMusica = document.createElement('button');
     bMusica.id = 'tl-music-toggle';
     bMusica.type = 'button';
     bMusica.textContent = '♪';
     bMusica.setAttribute('aria-label', 'Ligar ou desligar música');
-    bMusica.style.cssText =
-      'position:fixed;right:62px;top:10px;width:40px;height:40px;z-index:10000;' +
-      'border-radius:50%;border:2px solid #d9b477;background:#282235;color:#fff;' +
-      'font:bold 20px monospace;cursor:pointer;touch-action:manipulation;';
     bMusica.addEventListener('click', function () {
       var save = window.save;
       if (!save || !save.opts) return;
@@ -64,7 +57,7 @@
   if (N[13] && N[13].hint) N[13].hint = N[13].hint.replace('e o barreira', 'e uma barreira');
 })();
 
-/* Dificuldade: menos tempo por ciclo. Aumenta EXTRA se ficar demasiado difícil. */
+/* Dificuldade: tempo por ciclo */
 (function () {
   'use strict';
   var EXTRA = 0;
@@ -116,7 +109,7 @@
     switches: [{ c: 3, r: 15, g: 0, time: 3, echoOnly: true }], doors: [porta(20, 0)], orbs: [[7, 12], [15, 11]] });
 })();
 
-/* Perigos novos: lasers móveis e aliens com plasma. Só te atingem a ti, não às sombras. */
+/* Perigos novos: lasers móveis e aliens com plasma */
 (function () {
   'use strict';
   var Core = window.TLCore;
@@ -206,7 +199,7 @@
   desenhar();
 })();
 
-/* Sombras mais claras e controlos da touchbar */
+/* Sombras mais claras e controlos da touchbar (sem setInterval) */
 (function () {
   'use strict';
   var Core = window.TLCore;
@@ -219,9 +212,6 @@
   }
   Core.stepGame = function (g, input) {
     if (g !== jogo) { jogo = g; caminhos = []; agora = []; }
-
-    /* Captura eventos antes do passo. O wrapper de perigos está por dentro,
-       por isso recebemos também ev.died quando um perigo adicional atinge o jogador. */
     var jogadorAntes = g.player;
     var saltosAntes = jogadorAntes.jumpsUsed;
     var orbesAntes = g.orbsGot;
@@ -275,10 +265,7 @@
   apagar.textContent = '↶';
   apagar.setAttribute('aria-label', 'Apagar última sombra');
   apagar.title = 'Apagar última sombra';
-  apagar.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
-    'height:58px;min-width:48px;flex:0 0 48px;padding:4px;display:none;' +
-    'border-radius:16px;border:2px solid #8fffea;background:#142d4b;color:#fff;font:bold 22px monospace;' +
-    'align-items:center;justify-content:center;touch-action:manipulation;';
+  apagar.style.display = 'none';
   apagar.addEventListener('click', function () {
     if (!jogo || !jogo.ghosts || !jogo.ghosts.length) return;
     jogo.ghosts.pop(); caminhos.pop();
@@ -293,202 +280,52 @@
   reiniciar.textContent = '↻';
   reiniciar.setAttribute('aria-label', 'Reiniciar sala');
   reiniciar.title = 'Reiniciar sala';
-  reiniciar.style.cssText = 'position:static;left:auto;bottom:auto;z-index:auto;box-sizing:border-box;' +
-    'height:58px;min-width:48px;flex:0 0 48px;padding:3px;display:none;' +
-    'border-radius:16px;border:2px solid #ffd18c;background:#302744;color:#fff;font:bold 18px monospace;' +
-    'align-items:center;justify-content:center;touch-action:manipulation;';
+  reiniciar.style.display = 'none';
   reiniciar.addEventListener('click', function () {
-    /* O main.js corrigido expõe esta função e reinicia a sala sem gravar um eco. */
-    if (typeof window.TLRestartRoom === 'function') {
-      window.TLRestartRoom();
-    } else {
-      console.warn('TIME LOOP: TLRestartRoom não está disponível no main.js.');
-    }
+    if (typeof window.TLRestartRoom === 'function') window.TLRestartRoom();
     reiniciar.blur();
   });
   document.body.appendChild(reiniciar);
 
-  /* Layout tátil estável: joystick fixo à esquerda; ações agrupadas à direita.
-     Um único bloco controla os estilos. Não há ciclos que reescrevam a posição do joystick. */
   var barraConfigurada = null;
-  var ordemConfigurada = null;
   var separador = document.createElement('div');
   separador.setAttribute('aria-hidden', 'true');
-  separador.style.cssText = 'flex:1 1 auto;min-width:0;height:1px;pointer-events:none;';
 
   function encaixarBotoesNaBarra() {
     var barra = document.getElementById('time-loop-touchbar');
-    if (!barra) return false;
+    if (!barra) { barraConfigurada = null; return false; }
+    if (barra === barraConfigurada) return true;
 
     var joystick = barra.querySelector('[aria-label="Joystick de movimento"]');
     var resetCiclo = barra.querySelector('button[aria-label="rst"]');
     var salto = barra.querySelector('button[aria-label="jump"]');
     if (!joystick || !resetCiclo || !salto) return false;
 
-    var ordem = [joystick, separador, apagar, reiniciar, resetCiclo, salto];
-    var mudou = barra !== barraConfigurada || !ordemConfigurada;
-    if (!mudou) {
-      for (var q = 0; q < ordem.length; q++) {
-        if (ordem[q] !== ordemConfigurada[q] || barra.children[q] !== ordem[q]) { mudou = true; break; }
-      }
-    }
-    if (mudou) {
-      ordem.forEach(function (el, i) {
-        if (barra.children[i] !== el) barra.insertBefore(el, barra.children[i] || null);
-      });
-      barraConfigurada = barra;
-      ordemConfigurada = ordem.slice();
-    }
-
-    var compacto = window.innerWidth < 370;
-    var ladoBotao = compacto ? 44 : 50;
-    var espaco = compacto ? 4 : 7;
-
-    barra.style.position = 'fixed';
-    barra.style.left = '0';
-    barra.style.right = '0';
-    barra.style.top = 'auto';
-    barra.style.bottom = '0';
-    barra.style.height = 'auto';
-    barra.style.display = 'flex';
-    barra.style.flexDirection = 'row';
-    barra.style.flexWrap = 'nowrap';
-    barra.style.alignItems = 'flex-end';
-    barra.style.justifyContent = 'flex-end';
-    barra.style.boxSizing = 'border-box';
-    barra.style.gap = espaco + 'px';
-    barra.style.padding = '0 10px calc(12px + env(safe-area-inset-bottom)) 10px';
-    barra.style.background = 'transparent';
-    barra.style.backgroundImage = 'none';
-    barra.style.borderTop = 'none';
-    barra.style.boxShadow = 'none';
-    barra.style.zIndex = '9999';
-    barra.style.pointerEvents = 'none';
-    barra.style.touchAction = 'none';
-    barra.style.userSelect = 'none';
-    barra.style.webkitUserSelect = 'none';
-
-    /* O joystick fica fora do fluxo flex: a sua caixa de toque não muda de posição. */
-    joystick.style.position = 'fixed';
-    joystick.style.left = '18px';
-    joystick.style.right = 'auto';
-    joystick.style.top = 'auto';
-    joystick.style.bottom = 'calc(18px + env(safe-area-inset-bottom))';
-    joystick.style.width = '120px';
-    joystick.style.height = '120px';
-    joystick.style.minWidth = '120px';
-    joystick.style.maxWidth = '120px';
-    joystick.style.flex = '0 0 120px';
-    joystick.style.margin = '0';
-    joystick.style.borderRadius = '50%';
-    joystick.style.touchAction = 'none';
-    joystick.style.pointerEvents = 'auto';
-    joystick.style.zIndex = '10000';
-    joystick.style.willChange = 'transform';
-
-    var kids = joystick.querySelectorAll('*');
-    for (var k = 0; k < kids.length; k++) {
-      kids[k].style.touchAction = 'none';
-      kids[k].style.pointerEvents = 'none';
-    }
-    var thumb = joystick.children[1];
-    if (thumb) thumb.style.willChange = 'transform';
-
-    separador.style.flex = '1 1 auto';
-    separador.style.minWidth = '0';
-    separador.style.pointerEvents = 'none';
-
-    [apagar, reiniciar, resetCiclo, salto].forEach(function (botao) {
-      botao.style.position = 'relative';
-      botao.style.left = 'auto';
-      botao.style.right = 'auto';
-      botao.style.top = 'auto';
-      botao.style.bottom = 'auto';
-      botao.style.order = '0';
-      botao.style.boxSizing = 'border-box';
-      botao.style.flex = '0 0 ' + ladoBotao + 'px';
-      botao.style.width = ladoBotao + 'px';
-      botao.style.minWidth = ladoBotao + 'px';
-      botao.style.maxWidth = ladoBotao + 'px';
-      botao.style.height = (compacto ? 44 : 50) + 'px';
-      botao.style.padding = '2px';
-      botao.style.margin = '0';
-      botao.style.borderRadius = '14px';
-      botao.style.touchAction = 'none';
-      botao.style.pointerEvents = 'auto';
-      botao.style.zIndex = '10000';
-      botao.style.background = 'rgba(10,28,58,0.72)';
-      botao.style.color = '#fff2df';
-      botao.style.boxShadow = '0 0 14px rgba(80,200,220,0.28), inset 0 1px 4px rgba(255,255,255,.18)';
-      botao.style.backdropFilter = 'blur(4px)';
-      botao.style.webkitBackdropFilter = 'blur(4px)';
+    [joystick, separador, apagar, reiniciar, resetCiclo, salto].forEach(function (el) {
+      barra.appendChild(el);
     });
+    barraConfigurada = barra;
     return true;
   }
-
-  /* main.js cria a barra de forma dinâmica; observar a inserção evita polling contínuo. */
-  function configurarQuandoDisponivel() {
-    if (encaixarBotoesNaBarra()) return;
-    if (typeof MutationObserver === 'undefined' || !document.body) return;
-    var observer = new MutationObserver(function () {
-      if (encaixarBotoesNaBarra()) observer.disconnect();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
-  configurarQuandoDisponivel();
-  window.addEventListener('resize', encaixarBotoesNaBarra, { passive: true });
-  window.addEventListener('orientationchange', encaixarBotoesNaBarra, { passive: true });
-  window.addEventListener('tl-room-restarted', encaixarBotoesNaBarra);
 
   var cv = document.createElement('canvas'), x = cv.getContext('2d');
   if (!x) return;
   cv.width = 960; cv.height = 544;
-  cv.style.cssText = 'position:fixed;left:0;top:0;width:960px;height:544px;z-index:2;pointer-events:none';
+  cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2;pointer-events:none';
   document.body.appendChild(cv);
-  var baseCanvas = document.getElementById('game');
-  var lastOverlayRect = '';
-  function sincronizarOverlay() {
-    if (!baseCanvas) return;
-    var rect = baseCanvas.getBoundingClientRect();
-    var key = [rect.left, rect.top, rect.width, rect.height].join('|');
-    if (key === lastOverlayRect) return;
-    lastOverlayRect = key;
-    cv.style.left = rect.left + 'px';
-    cv.style.top = rect.top + 'px';
-    cv.style.width = rect.width + 'px';
-    cv.style.height = rect.height + 'px';
-  }
-  sincronizarOverlay();
-  window.addEventListener('resize', sincronizarOverlay, { passive: true });
-  window.addEventListener('orientationchange', sincronizarOverlay, { passive: true });
-  if (typeof ResizeObserver !== 'undefined' && baseCanvas) {
-    var overlayResizeObserver = new ResizeObserver(sincronizarOverlay);
-    overlayResizeObserver.observe(baseCanvas);
-  }
   var cores = ['#8fffea', '#ffd66b', '#ff8ad8', '#9db4ff'];
-  var overlayWasActive = false;
   function desenhar() {
     requestAnimationFrame(desenhar);
-    var ativo = !!(jogo && baseCanvas && !jogo.won);
-    var mostrarApagar = !!(ativo && jogo.ghosts && jogo.ghosts.length);
-    var displayApagar = mostrarApagar ? 'flex' : 'none';
-    var displayReiniciar = ativo ? 'flex' : 'none';
-    if (apagar.style.display !== displayApagar) apagar.style.display = displayApagar;
-    if (reiniciar.style.display !== displayReiniciar) reiniciar.style.display = displayReiniciar;
-    if (!ativo) {
-      if (overlayWasActive) {
-        x.clearRect(0, 0, 960, 544);
-        cv.style.display = 'none';
-        overlayWasActive = false;
-      }
-      return;
-    }
-    if (!lastOverlayRect) sincronizarOverlay();
-    if (!overlayWasActive) {
-      cv.style.display = 'block';
-      overlayWasActive = true;
-    }
+    encaixarBotoesNaBarra();
     x.clearRect(0, 0, 960, 544);
+    var base = document.getElementById('game');
+    var ativo = !!(jogo && base && !jogo.won);
+    apagar.style.display = ativo && jogo.ghosts && jogo.ghosts.length ? 'flex' : 'none';
+    reiniciar.style.display = ativo ? 'flex' : 'none';
+    if (!ativo) return;
+    var rect = base.getBoundingClientRect();
+    cv.style.left = rect.left + 'px'; cv.style.top = rect.top + 'px';
+    cv.style.width = rect.width + 'px'; cv.style.height = rect.height + 'px';
 
     caminhos.forEach(function (c, i) {
       if (!c.length) return;
