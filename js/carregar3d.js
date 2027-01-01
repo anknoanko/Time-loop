@@ -1,6 +1,8 @@
-/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.1 — ASTEROIDES + RELÓGIO TEMPORAL CORRIGIDO
+/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.1 — ASTEROIDES COM VEIOS DE ENERGIA INTEGRADOS
    Integração visual sobre renderer3d.js 19/20, sem alterar física ou colisões.
-   Carregar depois de core.js/levels.js e antes de main.js. */
+   Aproveita asteroides com texturas em cache, preserva decor/parallax e
+   mantém intactas a física, colisões, controlos, ecos e lógica dos níveis.
+   Carregar depois de core.js/levels.js e antes de ajustes.js/main.js. */
 (function () {
   'use strict';
 
@@ -106,6 +108,20 @@
     return texture;
   }
 
+  function getRockMaterial(T, widthPx) {
+    if (MATERIALS[widthPx]) return MATERIALS[widthPx];
+    var texture = makeRockTexture(T, widthPx);
+    if (!texture) return null;
+    MATERIALS[widthPx] = new T.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      toneMapped: false,
+      depthWrite: false,
+      side: T.DoubleSide
+    });
+    return MATERIALS[widthPx];
+  }
+
   var ROCK_MATERIALS = null;
   var ROCK_EDGE_MATERIAL = null;
   var ROCK_GLOW_MATERIAL = null;
@@ -113,42 +129,79 @@
   window.TL_asteroides = function (T, L, group) {
     if (!T || !L || !L.grid || !group) return;
     if (!ROCK_MATERIALS) {
-      var canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256;
+      var canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
       var cx = canvas.getContext('2d');
       var bg = cx.createLinearGradient(0, 0, 0, 256);
-      bg.addColorStop(0, '#8b929d'); bg.addColorStop(.24, '#555e6e'); bg.addColorStop(.62, '#303847'); bg.addColorStop(1, '#171e2b');
-      cx.fillStyle = bg; cx.fillRect(0, 0, 512, 256);
-      var seedTex = 8291; function tr() { seedTex = (seedTex * 1664525 + 1013904223) >>> 0; return seedTex / 4294967296; }
+      bg.addColorStop(0, '#8b929d');
+      bg.addColorStop(.24, '#555e6e');
+      bg.addColorStop(.62, '#303847');
+      bg.addColorStop(1, '#171e2b');
+      cx.fillStyle = bg;
+      cx.fillRect(0, 0, 512, 256);
+
+      var seedTex = 8291;
+      function tr() {
+        seedTex = (seedTex * 1664525 + 1013904223) >>> 0;
+        return seedTex / 4294967296;
+      }
       for (var i = 0; i < 1700; i++) {
         var x = tr() * 512, y = tr() * 256, r = 1 + tr() * 8;
         cx.fillStyle = i % 3 ? 'rgba(8,14,24,' + (0.08 + tr() * .2) + ')' : 'rgba(220,230,245,' + (0.04 + tr() * .15) + ')';
-        cx.beginPath(); cx.moveTo(x - r, y - r * .35); cx.lineTo(x + r, y - r * .2); cx.lineTo(x + r * .55, y + r * .65); cx.lineTo(x - r * .7, y + r * .5); cx.closePath(); cx.fill();
+        cx.beginPath();
+        cx.moveTo(x - r, y - r * .35);
+        cx.lineTo(x + r, y - r * .2);
+        cx.lineTo(x + r * .55, y + r * .65);
+        cx.lineTo(x - r * .7, y + r * .5);
+        cx.closePath();
+        cx.fill();
       }
       for (var vein = 0; vein < 34; vein++) {
-        var vx = tr() * 512, vy = tr() * 256; cx.strokeStyle = vein % 2 ? 'rgba(174,199,218,.10)' : 'rgba(7,14,26,.22)'; cx.lineWidth = 1 + tr() * 3;
-        cx.beginPath(); cx.moveTo(vx, vy); cx.lineTo(vx + (tr() - .5) * 70, vy + tr() * 36); cx.lineTo(vx + (tr() - .5) * 110, vy + tr() * 70); cx.stroke();
+        var vx = tr() * 512, vy = tr() * 256;
+        cx.strokeStyle = vein % 2 ? 'rgba(174,199,218,.10)' : 'rgba(7,14,26,.22)';
+        cx.lineWidth = 1 + tr() * 3;
+        cx.beginPath();
+        cx.moveTo(vx, vy);
+        cx.lineTo(vx + (tr() - .5) * 70, vy + tr() * 36);
+        cx.lineTo(vx + (tr() - .5) * 110, vy + tr() * 70);
+        cx.stroke();
       }
-      var rockTexture = new T.CanvasTexture(canvas); if (T.SRGBColorSpace) rockTexture.colorSpace = T.SRGBColorSpace;
-      rockTexture.wrapS = rockTexture.wrapT = T.RepeatWrapping; rockTexture.repeat.set(2, 1); rockTexture.anisotropy = 4;
+
+      var rockTexture = new T.CanvasTexture(canvas);
+      if (T.SRGBColorSpace) rockTexture.colorSpace = T.SRGBColorSpace;
+      rockTexture.wrapS = rockTexture.wrapT = T.RepeatWrapping;
+      rockTexture.repeat.set(2, 1);
+      rockTexture.anisotropy = 4;
+
       ROCK_MATERIALS = [
         new T.MeshStandardMaterial({ map: rockTexture, color: 0xc3cbd7, roughness: .98, metalness: .04 }),
         new T.MeshStandardMaterial({ color: 0x465162, roughness: 1, metalness: .04 }),
         new T.MeshStandardMaterial({ color: 0x252e3d, roughness: 1, metalness: .02 }),
         new T.MeshStandardMaterial({ color: 0x657080, roughness: .96, metalness: .04 })
       ];
-      ROCK_EDGE_MATERIAL = new T.MeshBasicMaterial({ color: 0x70eaff, transparent: true, opacity: .98, toneMapped: false });
-      ROCK_GLOW_MATERIAL = new T.MeshBasicMaterial({ color: 0x078dff, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
+      ROCK_EDGE_MATERIAL = new T.MeshBasicMaterial({ color: 0x9ef4ff, transparent: true, opacity: 1, toneMapped: false });
+      ROCK_GLOW_MATERIAL = new T.MeshBasicMaterial({ color: 0x00b7ff, transparent: true, opacity: .72, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
       ROCK_MATERIALS.forEach(function (m) { m.userData.timeLoopShared = true; });
-      ROCK_EDGE_MATERIAL.userData.timeLoopShared = true; ROCK_GLOW_MATERIAL.userData.timeLoopShared = true;
+      ROCK_EDGE_MATERIAL.userData.timeLoopShared = true;
+      ROCK_GLOW_MATERIAL.userData.timeLoopShared = true;
     }
+
     var H = 544, tile = 32, seed = 17021;
     function rand() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+
     function addIsland(xStart, row, count) {
       var width = count * tile, half = width / 2;
       var depth = 43 + Math.min(25, count * 1.8), steps = Math.max(7, Math.floor(width / 22));
-      var shape = new T.Shape(); shape.moveTo(-half, 0);
+      var shape = new T.Shape();
+      shape.moveTo(-half, 0);
       var crownProfile = [new T.Vector2(-half, 0)];
-      for (var i = 1; i <= steps; i++) { var px = -half + width * i / steps; var crown = (rand() - .5) * 12.5; shape.lineTo(px, crown); crownProfile.push(new T.Vector2(px, crown)); }
+      for (var i = 1; i <= steps; i++) {
+        var px = -half + width * i / steps;
+        var crown = (rand() - .5) * 12.5;
+        shape.lineTo(px, crown);
+        crownProfile.push(new T.Vector2(px, crown));
+      }
       shape.lineTo(half, -depth * .24);
       var lower = Math.max(7, Math.floor(width / 25));
       for (var j = 1; j <= lower; j++) {
@@ -156,31 +209,49 @@
         shape.lineTo(xx, yy);
       }
       shape.closePath();
+
       var geo = new T.ExtrudeGeometry(shape, { depth: 28, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 2.6, bevelThickness: 2.8, curveSegments: 4 });
       geo.computeVertexNormals();
       var rock = new T.Mesh(geo, [ROCK_MATERIALS[0], ROCK_MATERIALS[1 + Math.floor(rand() * 3)]]);
-      rock.position.set(xStart + half, H - row * tile, -18); rock.castShadow = true; rock.receiveShadow = true; rock.userData.timeLoopAsteroid = true; group.add(rock);
+      rock.position.set(xStart + half, H - row * tile, -18);
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      rock.userData.timeLoopAsteroid = true;
+      group.add(rock);
 
       var underCount = Math.max(3, Math.min(10, Math.floor(width / 28)));
       for (var u = 0; u < underCount; u++) {
         var ux = xStart + 8 + rand() * Math.max(2, width - 16), uy = H - row * tile - 13 - rand() * (depth - 17), sz = 8 + rand() * 13;
         var chunk = new T.Mesh(new T.DodecahedronGeometry(1, 1), ROCK_MATERIALS[1 + Math.floor(rand() * 3)]);
-        chunk.position.set(ux, uy, 10 + rand() * 8); chunk.scale.set(sz * 1.8, sz * (.75 + rand() * .5), 5 + rand() * 5); chunk.rotation.set(rand() * .5, rand() * .5, (rand() - .5) * .8); chunk.userData.timeLoopAsteroid = true; group.add(chunk);
+        chunk.position.set(ux, uy, 10 + rand() * 8);
+        chunk.scale.set(sz * 1.8, sz * (.75 + rand() * .5), 5 + rand() * 5);
+        chunk.rotation.set(rand() * .5, rand() * .5, (rand() - .5) * .8);
+        chunk.userData.timeLoopAsteroid = true;
+        group.add(chunk);
       }
+
       var facets = Math.max(4, Math.min(15, Math.floor(width / 25)));
       for (var f = 0; f < facets; f++) {
         var fx = -half + 8 + rand() * Math.max(1, width - 16), fy = -8 - rand() * (depth - 14), size = 5 + rand() * 12;
         var facet = new T.Mesh(new T.DodecahedronGeometry(1, 0), ROCK_MATERIALS[1 + Math.floor(rand() * 3)]);
-        facet.position.set(xStart + half + fx, H - row * tile + fy, 15 + rand() * 5); facet.scale.set(size * 1.55, size * (.7 + rand() * .45), 3 + rand() * 4); facet.rotation.z = (rand() - .5) * .85; facet.userData.timeLoopAsteroid = true; group.add(facet);
+        facet.position.set(xStart + half + fx, H - row * tile + fy, 15 + rand() * 5);
+        facet.scale.set(size * 1.55, size * (.7 + rand() * .45), 3 + rand() * 4);
+        facet.rotation.z = (rand() - .5) * .85;
+        facet.userData.timeLoopAsteroid = true;
+        group.add(facet);
       }
+
       for (var layer = 0; layer < 2; layer++) {
-        var pts = []; for (var q = 0; q <= Math.max(5, Math.floor(width / 35)); q++) {
+        var pts = [];
+        for (var q = 0; q <= Math.max(5, Math.floor(width / 35)); q++) {
           var tx = -half + width * q / Math.max(5, Math.floor(width / 35));
           pts.push(new T.Vector3(xStart + half + tx, H - row * tile - depth * (.48 + layer * .23) + (rand() - .5) * 5, 19));
         }
         var seam = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), Math.max(10, pts.length * 4), .7, 4, false), ROCK_MATERIALS[2]);
-        seam.userData.timeLoopAsteroid = true; group.add(seam);
+        seam.userData.timeLoopAsteroid = true;
+        group.add(seam);
       }
+
       var energyPts = [];
       for (var ep = 0; ep < crownProfile.length; ep++) {
         var cp = crownProfile[ep];
@@ -188,23 +259,26 @@
       }
       var energyCurve = new T.CatmullRomCurve3(energyPts);
       var underGlow = new T.Mesh(new T.TubeGeometry(energyCurve, Math.max(24, steps * 9), 5.4, 8, false), ROCK_GLOW_MATERIAL);
-      underGlow.userData.timeLoopAsteroid = true; group.add(underGlow);
+      underGlow.userData.timeLoopAsteroid = true;
+      group.add(underGlow);
 
       for (var seg = 0; seg < crownProfile.length - 1; seg++) {
         if (rand() < .17) continue;
         var a = crownProfile[seg], b = crownProfile[seg + 1];
         var midY = (a.y + b.y) * .5 - 1.8 + (rand() - .5) * 1.1;
         var midX = (a.x + b.x) * .5;
-        var vpts = [
+        var sPts = [
           new T.Vector3(xStart + half + a.x, H - row * tile + a.y - 1.8, 15.1),
           new T.Vector3(xStart + half + midX, H - row * tile + midY, 15.4),
           new T.Vector3(xStart + half + b.x, H - row * tile + b.y - 1.8, 15.1)
         ];
-        var veinCurve = new T.CatmullRomCurve3(vpts);
+        var veinCurve = new T.CatmullRomCurve3(sPts);
         var veinRadius = 1.05 + rand() * .85;
         var vein = new T.Mesh(new T.TubeGeometry(veinCurve, 5, veinRadius, 5, false), ROCK_EDGE_MATERIAL);
-        vein.userData.timeLoopAsteroid = true; group.add(vein);
+        vein.userData.timeLoopAsteroid = true;
+        group.add(vein);
       }
+
       for (var light = 0; light < Math.min(5, Math.floor(width / 48)); light++) {
         if (rand() < .35) continue;
         var li = Math.floor(rand() * (crownProfile.length - 1));
@@ -213,13 +287,17 @@
         crystal.position.set(xStart + half + lp.x, H - row * tile + lp.y - 2, 17 + rand() * 2);
         crystal.scale.set(1.2 + rand() * 1.5, 1.8 + rand() * 2.2, .8 + rand() * .6);
         crystal.rotation.z = (rand() - .5) * .8;
-        crystal.userData.timeLoopAsteroid = true; group.add(crystal);
+        crystal.userData.timeLoopAsteroid = true;
+        group.add(crystal);
       }
     }
+
     L.grid.forEach(function (line, row) {
       for (var col = 0; col < line.length; col++) if (line[col] === 1) {
-        var count = 1; while (col + count < line.length && line[col + count] === 1) count++;
-        addIsland(col * tile, row, count); col += count - 1;
+        var count = 1;
+        while (col + count < line.length && line[col + count] === 1) count++;
+        addIsland(col * tile, row, count);
+        col += count - 1;
       }
     });
   };
@@ -292,7 +370,6 @@
       'alinhamento visual das botas', false);
     source = result.source;
 
-    /* CORRIGIDO: renderer3d.js usa player=astronaut(!1); em vez de player=astronaut(false); */
     var playerNeedle = 'player=astronaut(!1);';
     var clockCode = "(function(){var clock=new T.Group(),hand=new T.Group();clock.position.set(480,H-250,-40);group.add(clock);" +
       "var m=new T.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.22,depthWrite:false});" +
@@ -302,6 +379,14 @@
       "add(hand,function(o,game){o.rotation.z=-game.loopT/game.level.loopTime*Math.PI*2;});})();player=astronaut(!1);";
     result = replaceOnce(source, playerNeedle, clockCode, 'relógio temporal decorativo', false);
     source = result.source;
+
+    if (source.indexOf('var decor=new T.Group();group.add(decor);') < 0) {
+      PATCH_LOG.push('ATENÇÃO: confirmar ligação do grupo decor no renderer.');
+    }
+    if (source.indexOf('var parallax=new T.Group();scene.add(parallax);') < 0) {
+      PATCH_LOG.push('ATENÇÃO: confirmar ligação do grupo parallax no renderer.');
+    }
+    if (!platformsReady) PATCH_LOG.push('ATENÇÃO: asteroides customizados não foram ativados; renderer original preservado nessa parte.');
 
     console.info('TIME LOOP 3D: ' + PATCH_APPLIED + ' patches aplicados.');
     if (PATCH_LOG.length) console.warn('TIME LOOP 3D diagnóstico:', PATCH_LOG.slice());
