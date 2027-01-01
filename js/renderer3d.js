@@ -163,61 +163,61 @@ function init() {
     g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,packRoot:packRoot,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
     world.add(g);return g;
   }
-  function place(g,e,t){
+    function place(g,e,t){
     var u=g.userData||{},vx=e.vx||0,vy=e.vy||0,ground=!!e.onGround;
     var speed=Math.min(1,Math.abs(vx)/3.2);
-    var phase=t*(7.5+Math.abs(vx)*2.2);
-    var stepA=Math.max(0,Math.sin(phase));
-    var stepB=Math.max(0,Math.sin(phase+Math.PI));
-    var stride=Math.sin(phase)*speed;
+    var phase=t*(6.2+Math.abs(vx)*1.85);
+    var s0=Math.sin(phase),s1=Math.sin(phase+Math.PI);
+    var lift0=Math.max(0,Math.sin(phase-0.55));
+    var lift1=Math.max(0,Math.sin(phase+Math.PI-0.55));
 
     var footOffset=42.5-(e.h/2);
-    var bob=ground?Math.abs(Math.sin(phase*2))*1.4*speed:Math.sin(t*7)*0.9;
+    var bob=ground?(1-Math.abs(Math.cos(phase)))*1.15*speed:Math.sin(t*5.5)*0.7;
     g.position.set(e.x+e.w/2,H-e.y-e.h/2+footOffset+bob,0);
     g.scale.set(1.58,1.62,1.58);
     g.rotation.y=vx<-.1?-Math.PI/2:Math.PI/2;
     if(u.packRoot)u.packRoot.position.set(0,-2.8,vx<-.1?15.8:-15.8);
 
     if(u.legs && u.legs.length===2){
-      if(ground && speed>0.06){
-        u.legs[0].hip.rotation.z=stride*0.52;
-        u.legs[1].hip.rotation.z=-stride*0.52;
-        u.legs[0].knee.rotation.z=0.08+stepB*0.68;
-        u.legs[1].knee.rotation.z=0.08+stepA*0.68;
-        u.legs[0].boot.rotation.z=-stride*0.22-stepB*0.16;
-        u.legs[1].boot.rotation.z=stride*0.22-stepA*0.16;
+      if(ground && speed>0.05){
+        u.legs[0].hip.rotation.z=s0*0.36*speed;
+        u.legs[1].hip.rotation.z=s1*0.36*speed;
+        u.legs[0].knee.rotation.z=(0.05+lift0*0.58)*speed+0.04;
+        u.legs[1].knee.rotation.z=(0.05+lift1*0.58)*speed+0.04;
+        u.legs[0].boot.rotation.z=-u.legs[0].hip.rotation.z*0.45-lift0*0.14;
+        u.legs[1].boot.rotation.z=-u.legs[1].hip.rotation.z*0.45-lift1*0.14;
       }else if(!ground){
-        var air=vy<0?-0.22:0.14;
-        u.legs[0].hip.rotation.z=air-0.12;
-        u.legs[1].hip.rotation.z=air+0.06;
-        u.legs[0].knee.rotation.z=0.55;
-        u.legs[1].knee.rotation.z=0.42;
-        u.legs[0].boot.rotation.z=-0.18;
-        u.legs[1].boot.rotation.z=-0.12;
+        var air=Math.max(-0.35,Math.min(0.28,-vy*0.04));
+        u.legs[0].hip.rotation.z=air-0.14;
+        u.legs[1].hip.rotation.z=air+0.09;
+        u.legs[0].knee.rotation.z=0.46;
+        u.legs[1].knee.rotation.z=0.30;
+        u.legs[0].boot.rotation.z=-0.12;
+        u.legs[1].boot.rotation.z=-0.06;
       }else{
-        var idle=Math.sin(t*2.6)*0.03;
-        u.legs[0].hip.rotation.z=idle;
-        u.legs[1].hip.rotation.z=-idle;
-        u.legs[0].knee.rotation.z=0.06;
-        u.legs[1].knee.rotation.z=0.06;
+        var breath=Math.sin(t*2.1)*0.025;
+        u.legs[0].hip.rotation.z=breath;
+        u.legs[1].hip.rotation.z=-breath;
+        u.legs[0].knee.rotation.z=0.05;
+        u.legs[1].knee.rotation.z=0.05;
         u.legs[0].boot.rotation.z=0;
         u.legs[1].boot.rotation.z=0;
       }
     }
 
     if(u.arms && u.arms.length===2){
-      var swing=ground?-stride*0.36:-0.24;
+      var swing=ground?-s0*0.24*speed:-0.18;
       u.arms[0].shoulder.rotation.z=swing;
       u.arms[1].shoulder.rotation.z=-swing;
-      u.arms[0].elbow.rotation.z=ground?0.22+stepA*0.16:0.42;
-      u.arms[1].elbow.rotation.z=ground?0.22+stepB*0.16:0.42;
+      u.arms[0].elbow.rotation.z=ground?0.18+lift1*0.14:0.34;
+      u.arms[1].elbow.rotation.z=ground?0.18+lift0*0.14:0.34;
     }
 
     if(u.body){
-      u.body.rotation.z=ground?stride*0.04:Math.max(-0.14,Math.min(0.14,vx*0.02));
+      u.body.rotation.z=ground?s0*0.025*speed:Math.max(-0.12,Math.min(0.12,vx*0.018));
     }
     if(u.torso){
-      u.torso.rotation.z=ground?-0.06*speed:-0.04;
+      u.torso.rotation.z=ground?-0.08*speed:-0.05;
     }
     if(u.ring)u.ring.rotation.z=t*(u.ghost?1.2:.45);
     if(u.aura)u.aura.material.opacity=u.ghost?.28+.12*Math.sin(t*6):.18+.04*Math.sin(t*3);
