@@ -1,5 +1,5 @@
-/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.2 — ASTEROIDES COM VEIOS DE ENERGIA INTEGRADOS
-   Integração visual sobre renderer3d.js 19/20, sem alterar física ou colisões.
+/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.3 — ASTEROIDES COM VEIOS DE ENERGIA INTEGRADOS
+   Integração visual sobre renderer3d.js 19.3, sem alterar física ou colisões.
    Mantém o alinhamento vertical das botas do renderer3d.js e corrige o patch do relógio. */
 (function () {
   'use strict';
