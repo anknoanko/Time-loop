@@ -1,5 +1,5 @@
-/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 19.1 — AVENTURA ESPACIAL + ASTEROIDES + BURACO NEGRO
-   Melhora a gestão dos níveis e preserva o fundo procedural original; planeta principal em tons quentes.
+/* TIME LOOP - renderer3d.js | UPGRADE VISUAL 19.2 — AVENTURA ESPACIAL + ANIMAÇÃO EVA NATURAL
+   Melhora a gestão dos níveis, mantém o fundo/planeta quente e articula pernas/braços/tronco.
    Não altera física, colisões, controlos, ecos nem lógica dos níveis. */
 (function () {
 'use strict';
@@ -114,27 +114,21 @@ function init() {
       var o=part(parent,new T.SphereGeometry(1,Q.sphere[0],Q.sphere[1]),col,em,opacity);
       o.position.set(x,y,z);o.scale.set(rx,ry,rz);return o;
     }
-    function box(parent,x,y,z,w,h,d,col,em){
+    function boxPart(parent,x,y,z,w,h,d,col,em){
       var o=part(parent,new T.BoxGeometry(w,h,d),col,em);o.position.set(x,y,z);return o;
-    }
-    function tube(parent,a,b,r1,r2,col){
-      var A=new T.Vector3(a[0],a[1],a[2]),B=new T.Vector3(b[0],b[1],b[2]),v=B.clone().sub(A);
-      var o=part(parent,new T.CylinderGeometry(r1,r2,v.length(),10),col,.12);
-      o.position.copy(A.add(B).multiplyScalar(.5));
-      o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;
     }
     var pelvis=new T.Group();g.add(pelvis);
     ell(pelvis,7.0,5.6,5.7,white,0,-5,0,.12);
     var torso=new T.Group();pelvis.add(torso);
     ell(torso,8.0,10.8,6.0,suit,0,5,0,.1);
-    box(torso,0,5.4,6.25,5.7,5.5,.9,dark,.15);
+    boxPart(torso,0,5.4,6.25,5.7,5.5,.9,dark,.15);
     var neck=new T.Group();torso.add(neck);neck.position.set(0,14.4,0);
     var head=new T.Group();torso.add(head);head.position.set(0,18.3,0);
     ell(head,9.5,9.7,8.35,white,0,0,0,.1);
     ell(head,7.65,5.75,2.0,dark,2.0,.15,6.45,.22);
     ell(head,7.05,5.05,1.35,0x102943,2.05,.15,7.55,.72);
     var packRoot=new T.Group();packRoot.position.set(-15.8,-2.8,-.4);g.add(packRoot);
-    box(packRoot,0,0,0,10.5,18.5,8.0,dark,.12);
+    boxPart(packRoot,0,0,0,10.5,18.5,8.0,dark,.12);
     for(var ps=-1;ps<=1;ps+=2){
       var nozzle=part(packRoot,new T.CylinderGeometry(2.0,2.45,3.7,14),metal,.15);
       nozzle.position.set(ps*2.7,-11.2,0);
@@ -163,7 +157,7 @@ function init() {
     var scarfLinks=[];
     var scarfTip=ell(g,1.4,1.2,1.3,ghost?0x9effff:0xffc07a,-15,7,2,.6);
     var ring=part(g,new T.TorusGeometry(11,ghost?1.05:.65,6,Q.torus),ghost?0x43f4ff:0x5abfff,ghost?.9:.35);
-    var aura=halo(g,0,H,ghost?64:48,ghost?0x38dfff:0x4caeff,ghost?.42:.14);
+    var aura=halo(g,0,H,ghost?64:58,ghost?0x38dfff:0xd9a66f,ghost?.42:.25);
     var impactRing=new T.Mesh(new T.TorusGeometry(8,.72,6,Q.torus),new T.MeshBasicMaterial({color:ghost?0x65f7ff:0x70eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
     impactRing.position.set(0,-15,7);g.add(impactRing);
     g.userData={body:pelvis,torso:torso,head:head,arms:arms,legs:legs,packRoot:packRoot,scarfLinks:scarfLinks,scarfTip:scarfTip,ring:ring,flame:flame,aura:aura,impactRing:impactRing,impactAge:1,ghost:!!ghost,wasGrounded:false,landPulse:0};
@@ -171,13 +165,62 @@ function init() {
   }
   function place(g,e,t){
     var u=g.userData||{},vx=e.vx||0,vy=e.vy||0,ground=!!e.onGround;
-    var footOffset=43.5-(e.h/2);
-    g.position.set(e.x+e.w/2,H-e.y-e.h/2+footOffset,0);
+    var speed=Math.min(1,Math.abs(vx)/3.2);
+    var phase=t*(7.5+Math.abs(vx)*2.2);
+    var stepA=Math.max(0,Math.sin(phase));
+    var stepB=Math.max(0,Math.sin(phase+Math.PI));
+    var stride=Math.sin(phase)*speed;
+
+    var footOffset=42.5-(e.h/2);
+    var bob=ground?Math.abs(Math.sin(phase*2))*1.4*speed:Math.sin(t*7)*0.9;
+    g.position.set(e.x+e.w/2,H-e.y-e.h/2+footOffset+bob,0);
     g.scale.set(1.58,1.62,1.58);
     g.rotation.y=vx<-.1?-Math.PI/2:Math.PI/2;
     if(u.packRoot)u.packRoot.position.set(0,-2.8,vx<-.1?15.8:-15.8);
+
+    if(u.legs && u.legs.length===2){
+      if(ground && speed>0.06){
+        u.legs[0].hip.rotation.z=stride*0.52;
+        u.legs[1].hip.rotation.z=-stride*0.52;
+        u.legs[0].knee.rotation.z=0.08+stepB*0.68;
+        u.legs[1].knee.rotation.z=0.08+stepA*0.68;
+        u.legs[0].boot.rotation.z=-stride*0.22-stepB*0.16;
+        u.legs[1].boot.rotation.z=stride*0.22-stepA*0.16;
+      }else if(!ground){
+        var air=vy<0?-0.22:0.14;
+        u.legs[0].hip.rotation.z=air-0.12;
+        u.legs[1].hip.rotation.z=air+0.06;
+        u.legs[0].knee.rotation.z=0.55;
+        u.legs[1].knee.rotation.z=0.42;
+        u.legs[0].boot.rotation.z=-0.18;
+        u.legs[1].boot.rotation.z=-0.12;
+      }else{
+        var idle=Math.sin(t*2.6)*0.03;
+        u.legs[0].hip.rotation.z=idle;
+        u.legs[1].hip.rotation.z=-idle;
+        u.legs[0].knee.rotation.z=0.06;
+        u.legs[1].knee.rotation.z=0.06;
+        u.legs[0].boot.rotation.z=0;
+        u.legs[1].boot.rotation.z=0;
+      }
+    }
+
+    if(u.arms && u.arms.length===2){
+      var swing=ground?-stride*0.36:-0.24;
+      u.arms[0].shoulder.rotation.z=swing;
+      u.arms[1].shoulder.rotation.z=-swing;
+      u.arms[0].elbow.rotation.z=ground?0.22+stepA*0.16:0.42;
+      u.arms[1].elbow.rotation.z=ground?0.22+stepB*0.16:0.42;
+    }
+
+    if(u.body){
+      u.body.rotation.z=ground?stride*0.04:Math.max(-0.14,Math.min(0.14,vx*0.02));
+    }
+    if(u.torso){
+      u.torso.rotation.z=ground?-0.06*speed:-0.04;
+    }
     if(u.ring)u.ring.rotation.z=t*(u.ghost?1.2:.45);
-    if(u.aura)u.aura.material.opacity=u.ghost?.28+.12*Math.sin(t*6):.08+.035*Math.sin(t*3);
+    if(u.aura)u.aura.material.opacity=u.ghost?.28+.12*Math.sin(t*6):.18+.04*Math.sin(t*3);
   }
   var level=null,group=null,items=[],ghosts=[],player=null;
   function build(L){
