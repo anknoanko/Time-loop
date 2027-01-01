@@ -1,8 +1,6 @@
-/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.1 — ASTEROIDES COM VEIOS DE ENERGIA INTEGRADOS
+/* TIME LOOP - carregar3d.js | INTEGRAÇÃO VISUAL 24.2 — ASTEROIDES COM VEIOS DE ENERGIA INTEGRADOS
    Integração visual sobre renderer3d.js 19/20, sem alterar física ou colisões.
-   Aproveita asteroides com texturas em cache, preserva decor/parallax e
-   mantém intactas a física, colisões, controlos, ecos e lógica dos níveis.
-   Carregar depois de core.js/levels.js e antes de ajustes.js/main.js. */
+   Mantém o alinhamento vertical das botas do renderer3d.js e corrige o patch do relógio. */
 (function () {
   'use strict';
 
@@ -363,12 +361,6 @@
         source = source.replace(platformReplacement, platformNeedle);
       }
     }
-
-    result = replaceOnce(source,
-      'var footOffset=43.5-(e.h/2);',
-      'var footOffset=39.2-(e.h/2);',
-      'alinhamento visual das botas', false);
-    source = result.source;
 
     var playerNeedle = 'player=astronaut(!1);';
     var clockCode = "(function(){var clock=new T.Group(),hand=new T.Group();clock.position.set(480,H-250,-40);group.add(clock);" +
